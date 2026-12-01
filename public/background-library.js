@@ -58,6 +58,8 @@ window.BACKGROUND_LIBRARY = {
   // the home page's default for all of November (isThanksgivingSeason()), with
   // no comboTrack for the same reason -- the track default is resolved there.
   thanksgiving_theme: { label: '🦃 Thanksgiving Theme', type: 'gif', src: '/video/thanksgiving-theme.gif', position: 'center', theme: 'theme-thanksgiving' },
+  // December's seasonal default, the same way (isChristmasSeason()).
+  christmas_theme: { label: '🎄 Christmas Theme', type: 'gif', src: '/video/christmas-theme.gif', position: 'center', theme: 'theme-christmas' },
   // Unlike every other comboTrack, Orb of Dreamers is ALSO separately
   // unlockable/selectable (see case-data.js's mus_orb) -- owning just the
   // background still gets you the auto-switch on pick, same as always.

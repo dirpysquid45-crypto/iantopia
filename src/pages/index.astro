@@ -1192,6 +1192,26 @@
       background-image: url('/video/thanksgiving-theme.gif');
       background-position: center;
     }
+    body.theme-christmas {
+      background-image: url('/video/christmas-theme.gif');
+      background-position: center;
+      background-size: cover;
+    }
+    body.theme-christmas h1 {
+      color: #ff6b6b;
+      -webkit-text-stroke: 1.5px #0b2a14;
+      paint-order: stroke fill;
+      animation: titleScale 0.8s ease-out;
+      text-shadow: 0 0 10px rgba(255,214,102,.55), 0 0 22px rgba(40,160,80,.35), 2px 2px 0 #0b2a14;
+    }
+    /* Only the word Jolly slowly warms and cools in colour, like Thankful in November. */
+    body.theme-christmas .jolly-word { animation: jollyPulse 6s ease-in-out infinite; }
+    @keyframes jollyPulse {
+      0%, 100% { color: #ff6b6b; }
+      50% { color: #9be89b; }
+    }
+    body.theme-christmas .ghost-title { animation: none; }
+    body.theme-christmas .ghost-title h1::before { display: none; }
     body.theme-thanksgiving h1 {
       color: #ffb347;
       -webkit-text-stroke: 1.5px #4a1f06;
@@ -1895,6 +1915,8 @@
     window.isHalloweenSeason = function () { const d = new Date(); return d.getFullYear() === 2027 && d.getMonth() === 9; };
     // Same idea for Thanksgiving: all of November.
     window.isThanksgivingSeason = function () { return new Date().getMonth() === 10; };
+    // Christmas: all of December, the same way.
+    window.isChristmasSeason = function () { return new Date().getMonth() === 11; };
     // One-time reset for the 2026 Halloween season: clears any background or
     // track someone picked before October, so the seasonal default actually
     // shows for them. The flag makes it run once per browser; picks made
@@ -1904,7 +1926,8 @@
       try {
         const year = new Date().getFullYear();
         const season = window.isHalloweenSeason() ? `halloween_default_reset_${year}_v1`
-          : window.isThanksgivingSeason() ? `thanksgiving_default_reset_${year}_v1` : null;
+          : window.isThanksgivingSeason() ? `thanksgiving_default_reset_${year}_v1`
+          : window.isChristmasSeason() ? `christmas_default_reset_${year}_v1` : null;
         if (!season || localStorage.getItem(season)) return;
         localStorage.removeItem('home_active_bg_v1');
         localStorage.removeItem('home_active_track_v1');
@@ -1916,6 +1939,10 @@
     // visitor explicitly picked some other background.
     if (window.isThanksgivingSeason()) {
       document.body.classList.add('theme-thanksgiving');
+      setTimeout(() => document.body.classList.add('intro-done'), 1500);
+    }
+    if (window.isChristmasSeason()) {
+      document.body.classList.add('theme-christmas');
       setTimeout(() => document.body.classList.add('intro-done'), 1500);
     }
   </script>
@@ -2150,6 +2177,16 @@
         }));
         h1.setAttribute('data-ghost', 'Thankful Iantopia');
         document.title = 'Thankful Iantopia';
+      }
+    }
+    // December: the title reads "Jolly Iantopia".
+    if (window.isChristmasSeason()) {
+      const h1 = document.querySelector('.ghost-title h1');
+      const word = h1 && h1.querySelector('.haunted-word');
+      if (word) {
+        word.replaceWith(Object.assign(document.createElement('span'), { className: 'jolly-word', textContent: 'Jolly' }));
+        h1.setAttribute('data-ghost', 'Jolly Iantopia');
+        document.title = 'Jolly Iantopia';
       }
     }
   </script>
@@ -3147,6 +3184,7 @@
         if (window.isHalloweenSeason() && BG_LIBRARY.halloween_theme) return 'halloween_theme';
         // Same for November: the Snoopy Thanksgiving background and its theme.
         if (window.isThanksgivingSeason() && BG_LIBRARY.thanksgiving_theme) return 'thanksgiving_theme';
+        if (window.isChristmasSeason() && BG_LIBRARY.christmas_theme) return 'christmas_theme';
         return 'default';
       }
       // Same fix as every other page's pickers.js already has: without this,
