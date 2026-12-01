@@ -2275,6 +2275,7 @@
         boostSpin();
         if (halloween) setTimeout(() => { location.href = '/scary-maze'; }, 650); // let the flip actually play out first
         if (window.isThanksgivingSeason()) setTimeout(() => { location.href = '/turkey'; }, 650);
+        if (window.isChristmasSeason()) setTimeout(() => { location.href = '/santa-jump'; }, 650);
       });
       imageContainer.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {

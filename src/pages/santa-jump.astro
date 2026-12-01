@@ -1,0 +1,238 @@
+---
+// Santa Jump: a Doodle Jump game. The rules and physics come from the Doodle Jump
+// design (gravity, a normal and a spring jump, moving and breakable platforms,
+// screen wrap). It is drawn with Three.js in a fixed side-on orthographic view, so
+// it keeps the 3D look with a 2D perspective. The platforms use the candy cane
+// textures. Santa is built from simple 3D parts.
+---
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Santa Jump</title>
+  <style>
+    html, body { margin:0; height:100%; background:#0b1a33; color:#fff; font-family: monospace; overflow:hidden; }
+    body { background: #0b1a33 url('/video/christmas-theme.gif') center / cover no-repeat; }
+    #stage { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; touch-action:none; }
+    #game { width: min(100vw, 422px * 100vh / 552); height: min(100vh, 552px * 100vw / 422); }
+    #game canvas { width:100%; height:100%; display:block; }
+    #hud { position:fixed; left:12px; top:10px; font-size:18px; color:#ffe9a8; text-shadow:0 0 6px #000; }
+    #msg { position:fixed; left:50%; top:45%; transform:translate(-50%,-50%); text-align:center; color:#ffe9a8; font-size:16px; background:rgba(10,20,35,.8); border:2px solid #f3d27a; border-radius:10px; padding:14px 18px; display:none; }
+    a.back { position:fixed; right:12px; top:10px; color:#ffe9a8; background:rgba(10,20,35,.8); border:2px solid #f3d27a; padding:6px 10px; text-decoration:none; font-size:13px; }
+  </style>
+</head>
+<body>
+  <div id="stage"><div id="game"></div></div>
+  <div id="hud">height <b id="score">0</b></div>
+  <div id="msg"></div>
+  <a class="back" href="/">← Home</a>
+  <script is:inline src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script is:inline>
+    (function () {
+      var host = document.getElementById('game');
+      var scoreEl = document.getElementById('score');
+      var msg = document.getElementById('msg');
+      if (!window.THREE || !window.WebGLRenderingContext) {
+        host.innerHTML = '<p style="padding:20px">This page needs WebGL.</p>';
+        return;
+      }
+
+      // World units: the view is 10 units wide and 14 tall. x runs -5..5 across it.
+      var VIEW_W = 10, VIEW_H = 14;
+      var GRAVITY = 30;               // units per second squared
+      var JUMP = 13.5;                // a normal bounce
+      var SPRING = 23;                // a spring bounce (the high jump)
+      var MOVE = 8;                   // sideways speed while a key is held
+      var PLAT_W = 1.9, PLAT_H = 0.28;
+
+      var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.setSize(422, 552, false);
+      renderer.domElement.style.width = '100%';
+      renderer.domElement.style.height = '100%';
+      host.appendChild(renderer.domElement);
+      var scene = new THREE.Scene();
+      var camera = new THREE.OrthographicCamera(-VIEW_W / 2, VIEW_W / 2, VIEW_H / 2, -VIEW_H / 2, 0.1, 100);
+      camera.position.set(0, 0, 10);
+
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x334466, 1.0));
+      var key = new THREE.DirectionalLight(0xfff4d6, 0.9);
+      key.position.set(-3, 6, 8);
+      scene.add(key);
+
+      // Textures: the two candy cane textures, alternating; breakable platforms use the second.
+      var loader = new THREE.TextureLoader();
+      var candy1 = loader.load('/assets/decorations/candy-cane-1.jpg');
+      var candy2 = loader.load('/assets/decorations/candy-cane-2.jpg');
+      candy1.colorSpace = THREE.SRGBColorSpace;
+      candy2.colorSpace = THREE.SRGBColorSpace;
+      var platGeo = new THREE.BoxGeometry(PLAT_W, PLAT_H, 0.5);
+      var matA = new THREE.MeshLambertMaterial({ map: candy1 });
+      var matB = new THREE.MeshLambertMaterial({ map: candy2 });
+      var matBroken = new THREE.MeshLambertMaterial({ map: candy2, transparent: true, opacity: 0.5 });
+
+      // Santa: a red suit, a white beard, a hat, and arms, built from simple parts.
+      var santa = new THREE.Group();
+      var suit = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.9, 12), new THREE.MeshLambertMaterial({ color: 0xc0202a }));
+      suit.position.y = 0.55; santa.add(suit);
+      var face = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), new THREE.MeshLambertMaterial({ color: 0xf2c8a0 }));
+      face.position.set(0, 1.25, 0); santa.add(face);
+      var beard = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+      beard.position.set(0.06, 1.05, 0.12); santa.add(beard);
+      var hat = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.7, 12), new THREE.MeshLambertMaterial({ color: 0xc0202a }));
+      hat.position.set(-0.05, 1.78, 0); hat.rotation.z = 0.35; santa.add(hat);
+      var pom = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), new THREE.MeshLambertMaterial({ color: 0xffffff }));
+      pom.position.set(0.25, 1.9, 0); santa.add(pom);
+      var armMat = new THREE.MeshLambertMaterial({ color: 0xc0202a });
+      var armL = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.55, 8), armMat);
+      armL.position.set(-0.42, 0.8, 0); armL.rotation.z = 0.6; santa.add(armL);
+      var armR = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.55, 8), armMat);
+      armR.position.set(0.42, 0.8, 0); armR.rotation.z = -0.6; santa.add(armR);
+      scene.add(santa);
+
+      var platforms = [];     // { mesh, x, y, type, vx, alive }
+      var player = { x: 0, y: 0, vy: 0, vx: 0, dir: 1 };
+      var camY = 0, topY = 0, score = 0, over = false, started = false;
+      var keys = {}, pointerX = null;
+
+      // Platform types, by height, as in Doodle Jump: normal, moving, breakable.
+      function pickType(h) {
+        var r = Math.random();
+        if (h < 60) return r < 0.85 ? 0 : 1;
+        if (h < 200) return r < 0.6 ? 0 : (r < 0.85 ? 1 : 2);
+        return r < 0.4 ? 0 : (r < 0.7 ? 1 : 2);
+      }
+      function addPlatform(y, type) {
+        var x = -VIEW_W / 2 + PLAT_W / 2 + Math.random() * (VIEW_W - PLAT_W);
+        var mat = type === 2 ? matBroken : (platforms.length % 2 ? matA : matB);
+        var mesh = new THREE.Mesh(platGeo, mat);
+        mesh.position.set(x, y, 0);
+        scene.add(mesh);
+        platforms.push({ mesh: mesh, x: x, y: y, type: type, vx: type === 1 ? (Math.random() < 0.5 ? -1.6 : 1.6) : 0, alive: true, fall: 0 });
+        topY = Math.max(topY, y);
+      }
+      function reset() {
+        platforms.forEach(function (p) { scene.remove(p.mesh); });
+        platforms = [];
+        topY = 0;
+        addPlatform(-1.3, 0);
+        addPlatform(0, 0);
+        // The starting platform sits under Santa.
+        platforms[1].x = 0; platforms[1].mesh.position.x = 0;
+        player.x = 0; player.y = 0.8; player.vy = JUMP; player.vx = 0;
+        camY = 0; score = 0; over = false; started = true;
+        msg.style.display = 'none';
+        scoreEl.textContent = '0';
+        while (topY < camY + VIEW_H) addPlatform(topY + 1.2 + Math.random() * 0.4, 0);
+      }
+
+      function gameOver() {
+        over = true;
+        msg.innerHTML = 'Santa fell.<br />height ' + score + '<br /><br />press space or tap to jump again';
+        msg.style.display = 'block';
+      }
+
+      function step(dt) {
+        if (!started || over) return;
+        // Sideways: keys, or follow the pointer when it is over the game.
+        var move = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
+        if (pointerX !== null) {
+          var target = pointerX * VIEW_W - VIEW_W / 2;
+          player.vx = Math.max(-MOVE * 1.6, Math.min(MOVE * 1.6, (target - player.x) * 6));
+        } else {
+          player.vx = move * MOVE;
+        }
+        if (player.vx > 0.2) player.dir = 1; else if (player.vx < -0.2) player.dir = -1;
+
+        var prevY = player.y;
+        player.vy -= GRAVITY * dt;
+        player.y += player.vy * dt;
+        player.x += player.vx * dt;
+        // Wrap around the sides, as Doodle Jump does.
+        if (player.x > VIEW_W / 2 + 0.6) player.x = -VIEW_W / 2 - 0.6;
+        if (player.x < -VIEW_W / 2 - 0.6) player.x = VIEW_W / 2 + 0.6;
+
+        // Land on a platform only while falling, and only when the feet cross its top.
+        if (player.vy < 0) {
+          for (var i = 0; i < platforms.length; i++) {
+            var p = platforms[i];
+            if (!p.alive) continue;
+            var top = p.y + PLAT_H / 2;
+            var feetPrev = prevY - 0.4, feet = player.y - 0.4;
+            if (feetPrev >= top && feet <= top && Math.abs(player.x - p.x) < PLAT_W / 2 + 0.3) {
+              player.y = top + 0.4;
+              player.vy = (p.type === 3) ? SPRING : JUMP;
+              if (p.type === 2) { p.alive = false; p.fall = 0.001; }
+              break;
+            }
+          }
+        }
+
+        // Moving platforms slide, bouncing off the sides. Broken ones drop away.
+        platforms.forEach(function (p) {
+          if (p.type === 1 && p.alive) {
+            p.x += p.vx * dt;
+            if (Math.abs(p.x) > VIEW_W / 2 - PLAT_W / 2) p.vx = -p.vx;
+          }
+          if (!p.alive && p.fall) { p.y -= 6 * dt; }
+          p.mesh.position.set(p.x, p.y, 0);
+          p.mesh.visible = p.alive || p.fall > 0;
+        });
+
+        // The camera rises with Santa, and new platforms are added above.
+        if (player.y > camY + 1.5) camY = player.y - 1.5;
+        score = Math.max(score, Math.round(player.y * 10));
+        scoreEl.textContent = score;
+        while (topY < camY + VIEW_H) {
+          var h = Math.max(0, score / 10);
+          var gap = 1.2 + Math.min(1.0, h / 150) * 0.6 + Math.random() * 0.4;
+          addPlatform(topY + gap, pickType(h));
+        }
+        platforms = platforms.filter(function (p) {
+          if (p.y < camY - VIEW_H) { scene.remove(p.mesh); return false; }
+          return true;
+        });
+
+        if (player.y < camY - VIEW_H / 2) gameOver();
+      }
+
+      function draw(t) {
+        camera.position.y = camY;
+        camera.updateProjectionMatrix();
+        santa.position.set(player.x, player.y - 0.8, 0);
+        santa.scale.x = player.dir;
+        // Arms swing while Santa climbs, and hang while he falls.
+        var arms = player.vy > 0 ? Math.sin(t * 14) * 0.5 : 0;
+        armL.rotation.z = 0.6 + arms; armR.rotation.z = -0.6 - arms;
+        renderer.render(scene, camera);
+      }
+
+      // Keyboard and pointer: space or a tap jumps again after a fall.
+      window.addEventListener('keydown', function (e) {
+        if (/^(Arrow(Left|Right)|Space)$/.test(e.code) || /^Key[AD]$/.test(e.code)) e.preventDefault();
+        keys[e.code] = true;
+        if (e.code === 'Space' && over) reset();
+      });
+      window.addEventListener('keyup', function (e) { delete keys[e.code]; });
+      renderer.domElement.addEventListener('pointermove', function (e) {
+        var r = renderer.domElement.getBoundingClientRect();
+        pointerX = (e.clientX - r.left) / r.width;
+      });
+      renderer.domElement.addEventListener('pointerleave', function () { pointerX = null; });
+      renderer.domElement.addEventListener('pointerdown', function () { if (over) reset(); });
+
+      reset();
+      var last = performance.now() / 1000;
+      function frame() {
+        var t = performance.now() / 1000;
+        var dt = Math.min(0.033, t - last);
+        last = t;
+        step(dt);
+        draw(t);
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
