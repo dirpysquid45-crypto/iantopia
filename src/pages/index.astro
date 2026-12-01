@@ -1242,7 +1242,65 @@
        tech); Thanksgiving theme only. The JavaScript above drives it. */
     #leaf-crawler { display: none; }
     #snow-crawler { display: none; }
-    body.theme-christmas #snow-crawler { display: block; position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: 9000; pointer-events: none; }
+    /* Christmas layers, from the bottom: the Charlie Brown background (body), the snow GIF
+       filling the screen, then the snowflake overlay drifting over everything. */
+    #snow-layer { display: none; }
+    body.theme-christmas #snow-layer {
+      display: block; position: fixed; inset: 0; z-index: 8000; pointer-events: none;
+      background-image: url('/assets/decorations/snow-layer.gif');
+      background-repeat: repeat;
+      background-size: 400px 225px;
+    }
+    /* The general snow overlay: the snowflake GIF tiles across the whole screen and drifts
+       slowly from the top left to the bottom right, all through the Christmas theme. */
+    body.theme-christmas #snow-crawler {
+      display: block; position: fixed; inset: 0; z-index: 9000; pointer-events: none;
+      background-image: url('/assets/decorations/snowflakes-crawl.gif');
+      background-repeat: repeat;
+      background-size: 560px 560px;
+      animation: snowDrift 45s linear infinite;
+    }
+    @keyframes snowDrift { from { background-position: 0 0; } to { background-position: 560px 560px; } }
+    @media (prefers-reduced-motion: reduce) { body.theme-christmas #snow-crawler { animation: none; } }
+    /* Christmas skin: the menu buttons and top-bar buttons in pine green with red and gold edges. */
+    body.theme-christmas a.big,
+    body.theme-christmas button.big,
+    body.theme-christmas #inv-btn, body.theme-christmas #bg-btn,
+    body.theme-christmas #cursor-btn, body.theme-christmas #account-btn,
+    body.theme-christmas #patch-btn, body.theme-christmas #suggest-btn,
+    body.theme-christmas #now-playing, body.theme-christmas #ending-link {
+      background-color: #8b1a1a;
+      background-image: linear-gradient(rgba(20,6,8,.35), rgba(20,6,8,.35)), url('/assets/decorations/candy-cane-1.jpg');
+      background-size: cover;
+      background-position: center;
+      border-style: solid; border-width: 3px; border-color: #e8c25a;
+      color: #fff5e0;
+      text-shadow: 0 0 6px rgba(8,30,15,.95), 1px 1px 0 #0b2a14;
+      box-shadow: 0 10px 24px rgba(200,40,40,.3);
+    }
+    body.theme-christmas.intro-done .button-grid > .big { animation: none; }
+    /* The menu buttons alternate between the two candy cane textures. */
+    body.theme-christmas .button-grid > a.big:nth-child(even),
+    body.theme-christmas .button-grid > button.big:nth-child(even) {
+      background-image: linear-gradient(rgba(20,6,8,.35), rgba(20,6,8,.35)), url('/assets/decorations/candy-cane-2.jpg');
+    }
+    /* The countdown timer wears the Santa hat texture, with a dark wash so its digits stay readable. */
+    body.theme-christmas #topia-timer {
+      background-color: #5a0f14;
+      background-image: linear-gradient(rgba(20,6,8,.45), rgba(20,6,8,.45)), url('/assets/decorations/santa-hat.webp');
+      background-size: cover;
+      background-position: center;
+      border-color: #e8c25a;
+    }
+    body.theme-christmas a.big:hover,
+    body.theme-christmas button.big:hover:not(:disabled),
+    body.theme-christmas #inv-btn:hover, body.theme-christmas #bg-btn:hover,
+    body.theme-christmas #cursor-btn:hover, body.theme-christmas #account-btn:hover,
+    body.theme-christmas #patch-btn:hover, body.theme-christmas #suggest-btn:hover,
+    body.theme-christmas #now-playing:hover, body.theme-christmas #ending-link:hover {
+      filter: brightness(1.15);
+      box-shadow: 0 0 28px rgba(232,194,90,.7);
+    }
     body.theme-thanksgiving #leaf-crawler {
       display: block; position: fixed; left: 0; top: 0; z-index: 9000;
       width: max(100vw, 100vh); pointer-events: none; opacity: 0;
@@ -1994,68 +2052,8 @@
       schedule();
     })();
   </script>
-  <canvas id="snow-crawler" aria-hidden="true"></canvas>
-  <script is:inline>
-    // Christmas's version of the leaf drift: a big burst of snowflakes sweeps
-    // across the whole screen from the top left to the bottom right, now and
-    // then (the first a few seconds after load, then every 20 to 55 seconds).
-    // Only during the Christmas theme, and never for people who asked their
-    // system for reduced motion.
-    (function () {
-      const canvas = document.getElementById('snow-crawler');
-      if (!canvas || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const ctx = canvas.getContext('2d');
-      let running = false;
-      function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
-      window.addEventListener('resize', resize);
-      resize();
-      function burst() {
-        running = true;
-        const W = canvas.width, H = canvas.height;
-        const flakes = [];
-        for (let i = 0; i < 260; i++) {
-          const speed = 0.8 + Math.random() * 0.6;   // how fast this flake crosses, 0.8 to 1.4 of a full pass
-          flakes.push({
-            x: -W * 0.3 + Math.random() * W * 0.7,
-            y: -H * 0.3 + Math.random() * H * 0.5,
-            vx: (W / 7) * speed, vy: (H / 7) * speed,
-            r: 3 + Math.random() * 5, a: 0.6 + Math.random() * 0.4,
-          });
-        }
-        const t0 = performance.now();
-        function frame(now) {
-          const dt = Math.min(0.05, (now - last) / 1000);
-          last = now;
-          ctx.clearRect(0, 0, W, H);
-          let alive = false;
-          for (const f of flakes) {
-            f.x += f.vx * dt;
-            f.y += f.vy * dt;
-            if (f.x < W + 20 && f.y < H + 20) {
-              alive = true;
-              ctx.globalAlpha = f.a;
-              ctx.fillStyle = '#ffffff';
-              ctx.beginPath();
-              ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-              ctx.fill();
-            }
-          }
-          ctx.globalAlpha = 1;
-          if (alive && now - t0 < 12000) requestAnimationFrame(frame);
-          else { ctx.clearRect(0, 0, W, H); running = false; }
-        }
-        let last = t0;
-        requestAnimationFrame(frame);
-      }
-      function schedule(delay) {
-        setTimeout(() => {
-          if (document.body.classList.contains('theme-christmas') && !running) burst();
-          schedule(20000 + Math.random() * 35000);
-        }, delay);
-      }
-      schedule(4000);
-    })();
-  </script>
+  <div id="snow-layer" aria-hidden="true"></div>
+  <div id="snow-crawler" aria-hidden="true"></div>
   <div id="leaf-crawler" aria-hidden="true"><img src="/assets/decorations/leaves-crawl.gif" alt="" /></div>
   <script is:inline>
     // Thanksgiving's version of the spider: a big patch of falling leaves
