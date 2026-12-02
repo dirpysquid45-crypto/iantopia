@@ -2313,6 +2313,17 @@
         document.title = 'Jolly Iantopia';
       }
     }
+    // Outside October, November and December the title is plain "Iantopia": the
+    // Haunted word and its click-to-theme are only there in the Halloween season.
+    if (!window.isHalloweenSeason() && !window.isThanksgivingSeason() && !window.isChristmasSeason()) {
+      const h1 = document.querySelector('.ghost-title h1');
+      const word = h1 && h1.querySelector('.haunted-word');
+      if (word) {
+        word.remove();
+        h1.setAttribute('data-ghost', 'Iantopia');
+        document.title = 'Iantopia';
+      }
+    }
   </script>
 
   <div class="button-grid">
@@ -2923,7 +2934,10 @@
 
       function getActiveTrackKey() {
         const key = localStorage.getItem(ACTIVE_TRACK_KEY);
-        if (key && key !== 'default' && LIBRARY[key]) return key;
+        // A saved Ghost House pick (from clicking "Haunted") only holds
+        // during the Halloween season; after that it falls back to default.
+        const staleHaunted = key === 'ghost_house' && !window.isHalloweenSeason();
+        if (key && key !== 'default' && LIBRARY[key] && !staleHaunted) return key;
         // No explicit pick saved: Ghost House for all of October, Home
         // Theme otherwise -- resolved fresh on every load, nothing written
         // to localStorage, so this never needs manually turning off.
@@ -3292,6 +3306,9 @@
       let activeBgKey = 'default';
       function getActiveBgKey() {
         const key = localStorage.getItem(ACTIVE_BG_KEY);
+        // A saved Haunted background (from clicking "Haunted") only holds
+        // during the Halloween season; after that it falls back to default.
+        const staleHaunted = key === 'halloween_theme' && !window.isHalloweenSeason();
         // key !== 'default' matters: a returning visitor's storage very
         // often already holds the literal string "default" (the picker
         // writes it back on every open, not just on a real change), which
@@ -3303,7 +3320,7 @@
         // one didn't, which is exactly why music switched to Ghost House
         // but the background (and therefore the title/button theme, both
         // driven off this) silently didn't.
-        if (key && key !== 'default' && BG_LIBRARY[key]) return key;
+        if (key && key !== 'default' && BG_LIBRARY[key] && !staleHaunted) return key;
         // No explicit (non-default) pick saved: the Halloween background
         // for all of October, Taipei otherwise -- see getActiveTrackKey()
         // above for why this resolves fresh each load instead of writing a
@@ -3328,6 +3345,7 @@
         const word = document.querySelector('.haunted-word');
         if (!word) return;
         const goSpooky = () => {
+          if (!window.isHalloweenSeason()) return; // Haunted is only around in October
           if (document.body.classList.contains('theme-halloween')) return;
           try { localStorage.setItem(ACTIVE_BG_KEY, 'halloween_theme'); } catch {}
           applyBackground('halloween_theme');
