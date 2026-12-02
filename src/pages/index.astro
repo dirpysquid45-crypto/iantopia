@@ -1980,7 +1980,8 @@
     // Same idea for Thanksgiving: all of November.
     window.isThanksgivingSeason = function () { return new Date().getMonth() === 10; };
     // Christmas: all of December, the same way.
-    window.isChristmasSeason = function () { return new Date().getMonth() === 11; };
+    // December 1-25 only: from Dec 26 the page goes back to the default theme.
+    window.isChristmasSeason = function () { const d = new Date(); return d.getMonth() === 11 && d.getDate() <= 25; };
     // One-time reset for the 2026 Halloween season: clears any background or
     // track someone picked before October, so the seasonal default actually
     // shows for them. The flag makes it run once per browser; picks made
@@ -2937,7 +2938,9 @@
         // A saved Ghost House pick (from clicking "Haunted") only holds
         // during the Halloween season; after that it falls back to default.
         const staleHaunted = key === 'ghost_house' && !window.isHalloweenSeason();
-        if (key && key !== 'default' && LIBRARY[key] && !staleHaunted) return key;
+        // Same for the Christmas track: a saved pick only holds through Dec 25.
+        const staleChristmas = key === 'christmas' && !window.isChristmasSeason();
+        if (key && key !== 'default' && LIBRARY[key] && !staleHaunted && !staleChristmas) return key;
         // No explicit pick saved: Ghost House for all of October, Home
         // Theme otherwise -- resolved fresh on every load, nothing written
         // to localStorage, so this never needs manually turning off.
@@ -3320,7 +3323,8 @@
         // one didn't, which is exactly why music switched to Ghost House
         // but the background (and therefore the title/button theme, both
         // driven off this) silently didn't.
-        if (key && key !== 'default' && BG_LIBRARY[key] && !staleHaunted) return key;
+        const staleChristmasBg = key === 'christmas_theme' && !window.isChristmasSeason();
+        if (key && key !== 'default' && BG_LIBRARY[key] && !staleHaunted && !staleChristmasBg) return key;
         // No explicit (non-default) pick saved: the Halloween background
         // for all of October, Taipei otherwise -- see getActiveTrackKey()
         // above for why this resolves fresh each load instead of writing a
