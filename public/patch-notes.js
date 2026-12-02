@@ -8,6 +8,16 @@
 // cache-busting ?v=N on every page's <script src="/patch-notes.js?v=N">.
 window.PATCH_NOTES = [
   {
+    date: "2026-12-02",
+    title: "Haunted Only in October, Christmas Ends Dec 25, Santa Jump Removed",
+    changes: [
+      "Suggestion box: the Haunted theme no longer comes back on its own. Clicking the word \"Haunted\" in the title only switches the spooky theme during Halloween, and a Haunted pick saved earlier no longer sticks once October is over.",
+      "The title reads plain \"Iantopia\" outside October and November (\"Jolly Iantopia\" in December), instead of \"Haunted Iantopia\" all year.",
+      "The Christmas theme runs December 1 to 25. From December 26 the homepage returns to the default theme, and a saved Christmas pick stops applying with it.",
+      "The Santa Jump game and its December flip-card link have been removed.",
+    ],
+  },
+  {
     date: "2026-10-29",
     title: "A New Menu, Chat, Better Games, and Iantopia Is Almost Here",
     changes: [
