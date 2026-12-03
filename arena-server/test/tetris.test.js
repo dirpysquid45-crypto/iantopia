@@ -368,19 +368,19 @@ test('clear events carry the rows, their contents, and the combo for the flash e
   assert.equal(event.combo, 1);
 });
 
-test('reward points: a single pays nothing, a Tetris pays 5, combos and back-to-back add to it', () => {
-  assert.equal(E.clearReward(1, 1, false, 1), 0);
-  assert.equal(E.clearReward(4, 1, false, 1), 5);
-  assert.equal(E.clearReward(1, 3, false, 1), 2, 'combo of 3 adds 2');
-  assert.equal(E.clearReward(4, 2, true, 1), 9, 'back-to-back Tetris is 1.5x');
-  assert.equal(E.clearReward(4, 1, false, 11), 10, 'level factor caps at 2x');
+test('reward points: a single pays 2, a Tetris pays 25, combos and back-to-back add to it', () => {
+  assert.equal(E.clearReward(1, 1, false, 1), 2);
+  assert.equal(E.clearReward(4, 1, false, 1), 25);
+  assert.equal(E.clearReward(1, 3, false, 1), 4, 'combo of 3 adds 2');
+  assert.equal(E.clearReward(4, 2, true, 1), 39, 'back-to-back Tetris is 1.5x');
+  assert.equal(E.clearReward(4, 1, false, 11), 50, 'level factor caps at 2x');
 });
 
 test('the board adds up reward points as lines clear, and a plain game earns nothing', () => {
   const b = boardWith('I', [[1], [1], [1], [1]], 0, 36);
   for (let y = 36; y < 40; y++) fillRow(b, y, 1, 10, 'S');
   b.hardDrop();
-  assert.equal(b.rewardPoints, 5, 'one Tetris from a fresh board');
+  assert.equal(b.rewardPoints, 25, 'one Tetris from a fresh board');
   const plain = new E.Board({ seed: 5 });
   assert.equal(plain.rewardPoints, 0);
 });
