@@ -352,7 +352,7 @@
     return a;
   });
   let coinSfxNext = 0;
-  const oopsAudio = new Audio('/maze-game/oops.mp3');
+  const oopsAudio = new Audio('/horse-game/oops.mp3');
   oopsAudio.preload = 'auto';
   function sfxVolumes(v) {
     const coinVol = Math.min(1, v + 0.35);
@@ -486,7 +486,7 @@
   const rockImg = new Image();
   rockImg.onload = () => console.log('[Rock] Image loaded successfully');
   rockImg.onerror = () => console.error('[Rock] Failed to load rock.png');
-  rockImg.src = '/images/rock.png';
+  rockImg.src = '/horse-game/rock.png';
   // Flat dirt texture for the walls of raised platforms (see drawTerrain()).
   const dirtImg = new Image();
   dirtImg.src = '/horse-game/dirt-texture.jpg';
