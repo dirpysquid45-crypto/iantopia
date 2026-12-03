@@ -9,6 +9,14 @@
 window.PATCH_NOTES = [
   {
     date: "2026-12-02",
+    title: "Penguin's Platforming Christmas Adventure",
+    changes: [
+      "New December game: Penguin's Platforming Christmas Adventure, a PS1-style 3D platformer. Click the December flip card to play. Collect all 28 presents.",
+      "The game is by Wojciech Graj, released under the MIT License. See the Credits link in the game for the license and source code.",
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "My Iantopia: Upkeep No Longer Drains a Full Wallet",
     changes: [
       "Suggestion box: buildings that aren't producing no longer pay upkeep. That covers a building with no road, one on fire, and any building while your wallet is at its cap, since income past the cap isn't kept anyway.",

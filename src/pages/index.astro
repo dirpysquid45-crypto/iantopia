@@ -2276,6 +2276,7 @@
         boostSpin();
         if (halloween) setTimeout(() => { location.href = '/scary-maze'; }, 650); // let the flip actually play out first
         if (window.isThanksgivingSeason()) setTimeout(() => { location.href = '/turkey'; }, 650);
+        if (window.isChristmasSeason()) setTimeout(() => { location.href = '/penguin'; }, 650);
       });
       imageContainer.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -2712,7 +2713,7 @@
   <script is:inline src="/background-library.js?v=14"></script>
   <script is:inline src="/pickers.js?v=11"></script>
   <script is:inline src="/cursor-library.js?v=5"></script>
-  <script is:inline src="/patch-notes.js?v=30"></script>
+  <script is:inline src="/patch-notes.js?v=31"></script>
   <script is:inline src="/money-rain.js?v=1"></script>
 
   <!-- Timer Script -->
