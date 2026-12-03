@@ -1011,6 +1011,10 @@
     const mood = computeMood();
     const specialty = computeSpecialty();
     let earned = 0, changed = false;
+    // Earnings past the wallet cap are thrown away, so upkeep must not keep running
+    // while the wallet is full: that would charge the player for income they can't keep.
+    const cap = (window.TycoonBank && TycoonBank.currentCap()) || Infinity;
+    const walletFull = (Number(Strubles.get()) || 0) >= cap;
     village.b.forEach((slot) => {
       const def = DEFS[slot.key];
       if (!def) return;
@@ -1026,11 +1030,15 @@
       if (slot.status === 'complete') {
         if (slot.lastTaxAt == null) { slot.lastTaxAt = now; slot.taxDebt = 0; changed = true; }
         const eff = productionFor(slot, mood, specialty);
-        if (eff <= 0) {
-          // Unproductive time is forfeited, not banked — otherwise cutting a
-          // building off the road network and reconnecting it a day later
-          // would pay out that whole day at once.
-          if (now - slot.lastProductionAt > 60000) { slot.lastProductionAt = now; changed = true; }
+        const dailyUpkeep = dailyUpkeepOf(def);
+        if (walletFull || eff <= 0) {
+          // Idle time is forfeited, not banked, and upkeep stops with it: no output
+          // while the wallet is full or the building isn't producing (no road, on
+          // fire). Otherwise cutting a building off the road network, or sitting at
+          // the cap, would still cost the player every day.
+          if (now - slot.lastProductionAt > 60000 || now - slot.lastTaxAt > 60000) {
+            slot.lastProductionAt = now; slot.lastTaxAt = now; changed = true;
+          }
         } else {
           // Output past the offline cap is lost, not banked for later.
           const capMs = E.OFFLINE_EARNING_CAP_MINUTES * 60000;
@@ -1045,15 +1053,14 @@
             slot.lastProductionAt += (gain / eff) * 60000;
             changed = true;
           }
-        }
-        const dailyUpkeep = dailyUpkeepOf(def);
-        const elapsedTax = Math.max(0, now - slot.lastTaxAt) / 60000;
-        const perMin = dailyUpkeep / 1440;
-        const taxOwed = perMin > 0 ? Math.floor(elapsedTax * perMin) : 0;
-        if (taxOwed > 0) {
-          slot.taxDebt = (slot.taxDebt || 0) + taxOwed;
-          slot.lastTaxAt += (taxOwed / perMin) * 60000;
-          changed = true;
+          const elapsedTax = Math.max(0, now - slot.lastTaxAt) / 60000;
+          const perMin = dailyUpkeep / 1440;
+          const taxOwed = perMin > 0 ? Math.floor(elapsedTax * perMin) : 0;
+          if (taxOwed > 0) {
+            slot.taxDebt = (slot.taxDebt || 0) + taxOwed;
+            slot.lastTaxAt += (taxOwed / perMin) * 60000;
+            changed = true;
+          }
         }
       }
     });

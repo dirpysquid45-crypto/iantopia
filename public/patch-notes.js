@@ -9,6 +9,14 @@
 window.PATCH_NOTES = [
   {
     date: "2026-12-02",
+    title: "My Iantopia: Upkeep No Longer Drains a Full Wallet",
+    changes: [
+      "Suggestion box: buildings that aren't producing no longer pay upkeep. That covers a building with no road, one on fire, and any building while your wallet is at its cap, since income past the cap isn't kept anyway.",
+      "Parks no longer have upkeep. They produce nothing, so they used to lose money every day.",
+    ],
+  },
+  {
+    date: "2026-12-02",
     title: "Haunted Only in October, Christmas Ends Dec 25, Santa Jump Removed",
     changes: [
       "Suggestion box: the Haunted theme no longer comes back on its own. Clicking the word \"Haunted\" in the title only switches the spooky theme during Halloween, and a Haunted pick saved earlier no longer sticks once October is over.",

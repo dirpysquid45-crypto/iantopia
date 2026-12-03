@@ -133,7 +133,7 @@ window.TYCOON_BUILDINGS = {
     w: 3, h: 3, zone: 'residential',
     capacity: 24,
     description: 'A winding path, a big old tree and a bench with a view. Earns nothing, but villagers love it — they pour in at noon and at 6 pm, and a happy village works harder.',
-    production: 0, buildMinutes: 20, cost: 600, upkeepPct: 0.02,
+    production: 0, buildMinutes: 20, cost: 600, upkeepPct: 0, // no output, so no upkeep: a park never costs the player money
     moodEffect: 3,
   },
   office_building: {
