@@ -63,10 +63,12 @@
   // turns the total into Strubles at game over (see rewards.js for the caps).
   var LINE_REWARD = { 1: 2, 2: 5, 3: 10, 4: 25 };
 
-  // Fall time per row in seconds. Same curve as Tetrigo's Fall.
+  // Fall time per row in seconds. Each level is about 12% quicker than the one before
+  // (the old Tetrigo curve lost about a quarter per level and ran away past level 8).
+  // Floored so the top levels stay playable.
   function fallInterval(level) {
     var d = level - 1;
-    return Math.pow(0.8 - d * 0.007, d);
+    return Math.max(0.06, 0.8 * Math.pow(0.88, d));
   }
 
   // Seeded PRNG, so both players in a versus match get the same piece order.
@@ -245,6 +247,7 @@
   Board.prototype.hardDrop = function () {
     if (this.over || !this.active) return;
     var rows = 0;
+    this.hardFromY = this.active.y;   // where the drop started, for the slam effect
     while (this.canStepDown()) { this.active.y++; rows++; }
     this.score += rows * 2;
     this.hardLock = true;
@@ -304,6 +307,9 @@
     this.version++;
     this.active = null;
     this.gravity = 0;
+    if (this.hardLock) {
+      this.emit('slam', { type: a.type, x: a.x, fromY: this.hardFromY, toY: a.y, cells: a.cells });
+    }
     this.emit('lock', { hard: this.hardLock });
     this.hardLock = false;
 

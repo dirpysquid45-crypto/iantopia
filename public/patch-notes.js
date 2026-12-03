@@ -9,6 +9,17 @@
 window.PATCH_NOTES = [
   {
     date: "2026-12-03",
+    title: "Tetris: Hard Drop Effects, Gentler Speed Curve, Versus Garbage",
+    changes: [
+      "A hard drop now jolts the board, leaves a short flash tail under the piece, and splashes pixel debris in the piece's colour.",
+      "A Tetris shakes the board harder and throws a bigger splash of debris. The debris piles up on the floor for a moment before it fades.",
+      "Line-clear flashes vibrate and glow.",
+      "Levels get faster more slowly. Each level is about 12% quicker, instead of about 25%.",
+      "Versus: garbage rows are drawn as solid blocks, so the grey rows no longer show gaps between their cells.",
+    ],
+  },
+  {
+    date: "2026-12-03",
     title: "Penguin Replaces Turkey Escape; Halloween and Thanksgiving Themes Archived",
     changes: [
       "The November and December flip card now opens Penguin's Platforming Christmas Adventure, in place of Turkey Escape.",

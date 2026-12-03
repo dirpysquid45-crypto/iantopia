@@ -133,6 +133,7 @@
       // Engine events go to the sound and to the row flashes.
       function onEngineEvent(name, data) {
         if (name === 'clear') boardView.flash(data);
+        if (name === 'slam') boardView.slam(data);
         SFX.onEngineEvent(name, data);
       }
 
