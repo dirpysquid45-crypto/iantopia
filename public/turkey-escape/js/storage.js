@@ -12,6 +12,7 @@ const DEFAULTS = {
   board: [],       // this phone's top 10, [{ initials, score, day, at }], best first; day 12 = pardoned
   days: DAYS.length, // how many days a run had when the board was kept
   totals: { corn: 0, runs: 0, pardons: 0 },
+  savedRun: null,  // a run left part-way: { day, score, corn, distance, dayStart }, picked up from the title
   cornBank: 0,     // corn kept from every run, spent on the menu for Strubles
 };
 

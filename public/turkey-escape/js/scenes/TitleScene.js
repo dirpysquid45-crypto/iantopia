@@ -12,6 +12,7 @@ import { checkForUpdate, update } from "../update.js";
 import { W, backdrop, button, inside, setupCamera, text, woodSign } from "../ui.js";
 
 const PLAY = { x: W / 2 - 150, y: 410, w: 300, h: 90 };
+const RESUME = { x: W / 2 - 150, y: 514, w: 300, h: 44 }; // a run left part-way
 const CONVERT = { x: W / 2 - 170, y: 596, w: 340, h: 60 }; // corn bank to Strubles, on the Iantopia account
 const INSTALL = { x: 40, y: 906, w: W - 80, h: 34 }; // the install hint, or the update button
 // ?day=3 starts on day 3 (the pumpkin patch), for trying out the later days.
@@ -48,6 +49,8 @@ export class TitleScene extends Phaser.Scene {
     }
 
     const go = button(this, PLAY, 0x2a9d3a, "▶ PLAY", 46);
+    const saved = store.get("savedRun");
+    if (saved) button(this, RESUME, 0xe07a1f, `▶ RESUME ${DAYS[saved.day].short}`, 20);
     this.tweens.add({ targets: go.label, scale: 1.1, duration: 600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     this.bankText = text(this, W / 2, 566, "", 16, { color: "#ffe066", strokeThickness: 4 });
     this.convertBtn = button(this, CONVERT, 0x2a9d3a, "", 18);
@@ -68,7 +71,8 @@ export class TitleScene extends Phaser.Scene {
         if (dir === "up") this.play();
       },
       onTap: (x, y) => {
-        if (inside(x, y, CONVERT) && store.cornBank() >= 10) this.convertCorn();
+        if (store.get("savedRun") && inside(x, y, RESUME)) this.resumeRun();
+        else if (inside(x, y, CONVERT) && store.cornBank() >= 10) this.convertCorn();
         else if (this.hint?.update && inside(x, y, INSTALL)) this.runUpdate();
         else if (this.hint?.tap && inside(x, y, INSTALL)) install();
         else if (this.hint?.link && inside(x, y, INSTALL)) window.open(this.hint.link, "_blank");
@@ -92,6 +96,13 @@ export class TitleScene extends Phaser.Scene {
     this.showInstall();
   }
 
+  // Picks up a saved run: the day card, then play from the same distance, score and corn.
+  resumeRun() {
+    const s = store.get("savedRun");
+    audio.unlock();
+    this.scene.start("Day", { day: s.day, score: s.score, corn: s.corn, resumeAt: s.distance, dayStart: s.dayStart });
+  }
+
   refreshBank() {
     const corn = store.cornBank();
     const strubles = Math.floor(corn / 10);
@@ -107,6 +118,9 @@ export class TitleScene extends Phaser.Scene {
     try {
       const r = await window.TurkeyAccount.convertCorn(store.cornBank());
       store.spendCorn(r.cornUsed);
+      // The homepage keeps its Strubles balance under this key on the same site. Write the server's
+      // new balance, or the next cloud save sends the old one and erases the conversion.
+      if (r.credited > 0) localStorage.setItem("strubles_balance_v1", String(r.balance));
       this.convertBtn.label.setText(r.credited > 0 ? `+${r.credited} STRUBLES ADDED` : "DAILY LIMIT REACHED");
       this.time.delayedCall(2000, () => this.refreshBank());
     } catch (e) {

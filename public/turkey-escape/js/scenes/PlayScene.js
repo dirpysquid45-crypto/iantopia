@@ -44,14 +44,14 @@ export class PlayScene extends Phaser.Scene {
     this.tweens.resumeAll();
 
     this.run = { day: 0, score: 0, corn: 0, ...run };
-    this.dayStart = this.run.score;
+    this.dayStart = run.dayStart ?? this.run.score;
     this.reviveUI = null; // the scene object is reused on revive, so a stale prompt must not swallow taps
     this.powerT = { pumpkin: 0, sneakers: 0, magnet: 0 }; // seconds left of each power-up
     this.touch = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
     this.rules = this.touch ? forTouch(DAYS[this.run.day]) : DAYS[this.run.day];
     this.phase = "run"; // run | caught | made-it
     this.clock = 0;          // seconds of running today
-    this.distance = 0;       // steps run today
+    this.distance = run.resumeAt ?? 0; // steps run today (a resumed run carries on from here)
     this.speed = this.rules.speed;
     this.lane = 0;
     this.laneX = 0;
@@ -60,14 +60,16 @@ export class PlayScene extends Phaser.Scene {
     this.duckPointer = null; // which finger is holding it
     this.pumpkinCharges = 0; // pumpkins waiting to pop on the next bumps
     this.graceT = 0;         // seconds after a pumpkin blast when bumps don't count
+    this.countT = 0;         // seconds left in the 3-2-1 before the turkey moves
+    this.countShown = 0;
     this.duckFrom = -Infinity;
     this.lastStumble = -Infinity;
     this.close = 1;          // how close the farmer is, 0 (gone) to 1 (right behind)
     this.things = [];
-    this.nextRow = 2 * this.rules.speed; // the first obstacle is two seconds away, time to get your bearings
-    this.nextProp = 0;
+    this.nextRow = this.distance + 2 * this.rules.speed; // the first obstacle is two seconds away, time to get your bearings
+    this.nextProp = this.distance;
     this.cornUntil = [0, 0, 0];
-    this.tutorial = this.run.day === 0 && (store.get("totals").runs ?? 0) < 2 ? this.tutorialRows() : [];
+    this.tutorial = this.run.day === 0 && run.resumeAt === undefined && (store.get("totals").runs ?? 0) < 2 ? this.tutorialRows() : [];
     if (this.tutorial.length) this.nextRow = this.tutorial.at(-1).at + 30;
 
     this.drawSky();
@@ -93,8 +95,41 @@ export class PlayScene extends Phaser.Scene {
     this.events.once("shutdown", () => document.removeEventListener("visibilitychange", away));
     audio.play("gobble");
     audio.startMusic();
-    this.events.on("resume", () => audio.startMusic());
+    this.events.on("resume", () => { audio.startMusic(); this.startCountdown(); });
+    const saveNow = () => this.saveProgress();
+    window.addEventListener("pagehide", saveNow);
+    this.events.once("shutdown", () => window.removeEventListener("pagehide", saveNow));
+    if (run.resumeAt !== undefined) this.startCountdown();
     this.events.once("shutdown", () => audio.stopMusic());
+  }
+
+  // Keeps the run so the title can pick it up again. Only while the turkey is running.
+  saveProgress() {
+    if (this.phase !== "run") return;
+    store.set("savedRun", { day: this.run.day, score: this.run.score, corn: this.run.corn, distance: this.distance, dayStart: this.dayStart });
+  }
+
+  // Three, two, one, then the turkey moves: the pace comes back gently after a pause.
+  startCountdown() {
+    this.countT = 3;
+    this.countShown = 3;
+    if (!this.countText) this.countText = text(this, W / 2, H / 2 - 120, "3", 120, { color: "#ffe066", strokeThickness: 14 }).setDepth(5500);
+    this.countText.setText("3").setAlpha(1).setVisible(true);
+  }
+
+  tickCountdown(dt) {
+    this.countT = Math.max(0, this.countT - dt);
+    const n = Math.ceil(this.countT);
+    if (n === this.countShown) return;
+    this.countShown = n;
+    if (n > 0) {
+      this.countText.setText(String(n));
+      audio.play("pop");
+    } else {
+      this.countText.setText("GO!");
+      audio.play("gobble");
+      this.tweens.add({ targets: this.countText, alpha: 0, duration: 400, delay: 250 });
+    }
   }
 
   // ---- input ----
@@ -175,6 +210,7 @@ export class PlayScene extends Phaser.Scene {
   pause() {
     if (this.phase !== "run" || !this.scene.isActive()) return;
     audio.stopMusic();
+    this.saveProgress();
     this.scene.pause();
     this.scene.launch("Pause");
   }
@@ -297,12 +333,13 @@ export class PlayScene extends Phaser.Scene {
     this.clock += dt;
     if (this.phase === "caught") return;
     const r = this.rules;
-    if (this.phase === "run") {
+    if (this.countT > 0) this.tickCountdown(dt);
+    if (this.phase === "run" && this.countT <= 0) {
       this.speed = (r.speed + r.speedUp * Math.min(1, this.distance / r.length)) * (this.powerT.sneakers > 0 ? TURBO : 1);
       this.distance += this.speed * dt;
       this.run.score += this.speed * dt * POINTS.step;
       if (this.distance >= r.length) this.madeIt();
-    } else {
+    } else if (this.phase !== "run") {
       this.distance += this.speed * dt; // made it: still running, off into the distance
     }
 
@@ -519,6 +556,7 @@ export class PlayScene extends Phaser.Scene {
 
   madeIt() {
     this.phase = "made-it";
+    store.set("savedRun", null);
     audio.stopMusic();
     this.run.score += POINTS.day;
     const last = this.run.day === DAYS.length - 1;
@@ -583,6 +621,7 @@ export class PlayScene extends Phaser.Scene {
 
   caught() {
     this.phase = "caught";
+    store.set("savedRun", null);
     audio.stopMusic();
     audio.play("pan");
     this.time.delayedCall(200, () => audio.say("farmer-caught"));
@@ -640,6 +679,7 @@ export class PlayScene extends Phaser.Scene {
   }
 
   finish(pardoned) {
+    store.set("savedRun", null);
     if (pardoned) this.run.score += POINTS.pardon;
     const score = Math.round(this.run.score);
     const day = pardoned ? DAYS.length + 1 : this.run.day + 1;
