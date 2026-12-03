@@ -265,11 +265,10 @@ window.IANTOPIA_IS_DEV = ['localhost', '127.0.0.1', '[::1]'].includes(location.h
       if (!round) return;
       const amount = Math.max(0, Math.floor(Number(n) || 0));
       if (guest()) {
+        // Solo game winnings are paid in full, even above the wallet cap (see wallet.js).
         const cur = _load();
-        const cap = (window.TycoonBank && window.TycoonBank.currentCap()) || Infinity;
-        const credited = cur >= cap ? 0 : Math.min(amount, cap - cur);
-        if (amount > 0) _save(cur + credited);
-        noteCapped(amount, credited);
+        if (amount > 0) _save(cur + amount);
+        noteCapped(amount, amount);
         return;
       }
       enqueue({ id: newId(), kind: 'settle', game, round, amount, page: location.pathname },

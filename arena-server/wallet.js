@@ -187,7 +187,10 @@ class Wallet {
           const open = rounds.find((r) => r.id === round && r.game === game);
           if (!open) return refuse('no_round');
           if (amount > open.amount * STAKE_MULT[game]) return refuse('over_limit');
-          applied = Math.min(amount, room);
+          // A solo game's winnings are paid in full, even above the wallet cap:
+          // the bet was already taken, so the cap must not eat the win. The cap
+          // still limits passive income and arena payouts.
+          applied = amount;
           gain = applied;
           writeRounds = rounds.filter((r) => r !== open);
           break;

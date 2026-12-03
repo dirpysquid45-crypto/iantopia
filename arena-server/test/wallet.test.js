@@ -30,6 +30,15 @@ test('a win is capped at the wallet cap', async () => {
   assert.equal(r.balance, 20000);
 });
 
+test('a solo game win is paid in full, even above the wallet cap', async () => {
+  const { wallet, op } = setup({ strubles_balance_v1: '19990' });
+  await wallet.applyBatch('u1', [op('stake', { game: 'minesweeper', amount: 100, round: 'round1' })]);
+  const [r] = await wallet.applyBatch('u1', [op('settle', { game: 'minesweeper', round: 'round1', amount: 600 })]);
+  assert.equal(r.ok, true);
+  assert.equal(r.applied, 600, 'the whole win is credited');
+  assert.equal(r.balance, 19890 + 600, 'above the 20,000 cap, not clipped to it');
+});
+
 test('a spend can never take the balance below zero', async () => {
   const { wallet, op, db } = setup({ strubles_balance_v1: '40' });
   const [refused] = await wallet.applyBatch('u1', [op('spend', { amount: 50 })]);
