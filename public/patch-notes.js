@@ -8,6 +8,14 @@
 // cache-busting ?v=N on every page's <script src="/patch-notes.js?v=N">.
 window.PATCH_NOTES = [
   {
+    date: "2026-12-03",
+    title: "Penguin Replaces Turkey Escape; Halloween and Thanksgiving Themes Archived",
+    changes: [
+      "The November and December flip card now opens Penguin's Platforming Christmas Adventure, in place of Turkey Escape.",
+      "The Halloween and Thanksgiving themes are archived and no longer show on the homepage. The Christmas theme runs December 1 to 25.",
+    ],
+  },
+  {
     date: "2026-12-02",
     title: "Penguin's Platforming Christmas Adventure",
     changes: [
