@@ -437,6 +437,34 @@
        matching the Shop tile inside /lootbox's own case grid. Gold
        lettering (the site's existing --gold identity color) on oak,
        plus a diagonal glossy highlight streak for a lacquered-wood feel. */
+    a.big.neon-grades,
+    button.big.neon-grades {
+      background: #1a1200;
+      border: 2px solid #ffd45a;
+      color: #ffd45a;
+      text-shadow: 0 0 5px #ffd45a, 0 0 12px rgba(255, 212, 90, 0.6);
+      box-shadow: 0 0 6px #ffd45a, 0 0 16px rgba(255, 212, 90, 0.4);
+    }
+    .grades-panel {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 30px;
+    }
+    .grades-panel[hidden] { display: none; }
+    .grades-panel > .big {
+      width: 100%;
+      max-width: 520px;
+      min-height: 92px;
+      margin: 0;
+      padding: 26px 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: clamp(18px, 2.6vw, 26px);
+    }
     a.big.neon-shop {
       background:
         linear-gradient(115deg, rgba(255,255,255,.14) 0%, transparent 35%),
@@ -2329,11 +2357,14 @@
   </script>
 
   <div class="button-grid">
-    <a class="big neon-gamble" href="/blackjack">🎲 Gamburing</a>
-    <a class="big neon-mines" href="/puzzles">🧩 Puzzles</a>
-    <a class="big neon-tycoon" href="/tycoon">🏙️ My Iantopia</a>
-    <a class="big neon-horse" href="/horse-web-game">🐴 Horse Game</a>
-    <a class="big neon-arena" href="/arena">⚔️ Arena</a>
+    <button id="btn-grades" class="big neon-grades" type="button" aria-expanded="false" aria-controls="grades-panel" onclick="const p=document.getElementById('grades-panel');p.hidden=!p.hidden;this.setAttribute('aria-expanded',String(!p.hidden))">📚 Grades</button>
+    <div id="grades-panel" class="grades-panel" hidden>
+      <a class="big neon-gamble" href="/blackjack">🎲 Gamburing</a>
+      <a class="big neon-mines" href="/puzzles">🧩 Puzzles</a>
+      <a class="big neon-tycoon" href="/tycoon">🏙️ My Iantopia</a>
+      <a class="big neon-horse" href="/horse-web-game">🐴 Horse Game</a>
+      <a class="big neon-arena" href="/arena">⚔️ Arena</a>
+    </div>
     <a class="big neon-shop" href="/lootbox">🍺 Shop</a>
     <a class="big neon-news" href="/news">📰 The Iantopia Times</a>
     <button id="btn-daily" class="big neon-daily">🗓️ Daily (500–5000)</button>
