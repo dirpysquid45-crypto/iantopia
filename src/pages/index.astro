@@ -2941,7 +2941,9 @@
         const staleHaunted = key === 'ghost_house' && !window.isHalloweenSeason();
         // Same for the Christmas track: a saved pick only holds through Dec 25.
         const staleChristmas = key === 'christmas' && !window.isChristmasSeason();
-        if (key && key !== 'default' && LIBRARY[key] && !staleHaunted && !staleChristmas) return key;
+        // Same for the Thanksgiving track: a saved "Thankful" pick only holds in November.
+        const staleThanksgiving = key === 'thanksgiving' && !window.isThanksgivingSeason();
+        if (key && key !== 'default' && LIBRARY[key] && !staleHaunted && !staleChristmas && !staleThanksgiving) return key;
         // No explicit pick saved: Ghost House for all of October, Home
         // Theme otherwise -- resolved fresh on every load, nothing written
         // to localStorage, so this never needs manually turning off.
@@ -3325,7 +3327,9 @@
         // but the background (and therefore the title/button theme, both
         // driven off this) silently didn't.
         const staleChristmasBg = key === 'christmas_theme' && !window.isChristmasSeason();
-        if (key && key !== 'default' && BG_LIBRARY[key] && !staleHaunted && !staleChristmasBg) return key;
+        // Same for the Thanksgiving background: a saved "Thankful" pick only holds in November.
+        const staleThanksgivingBg = key === 'thanksgiving_theme' && !window.isThanksgivingSeason();
+        if (key && key !== 'default' && BG_LIBRARY[key] && !staleHaunted && !staleChristmasBg && !staleThanksgivingBg) return key;
         // No explicit (non-default) pick saved: the Halloween background
         // for all of October, Taipei otherwise -- see getActiveTrackKey()
         // above for why this resolves fresh each load instead of writing a
