@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Santa's Big Adventure</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #1b1f2a; color: #f4f4f4; font-family: Arial, Helvetica, sans-serif; }
+    body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; box-sizing: border-box; }
+    #game {
+      width: min(100%, 900px);
+      height: auto;
+      aspect-ratio: 3 / 2;
+      display: block;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+      touch-action: manipulation;
+      outline: none;
+    }
+    .bar { width: min(100%, 900px); display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; }
+    .bar a { color: #ffd27a; }
+    .credit { opacity: 0.75; text-align: center; font-size: 13px; }
+    .credit a { color: #ffd27a; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <a href="/">&larr; Back to Iantopia</a>
+    <span>Arrows to fly &middot; Space to start / restart</span>
+  </div>
+  <canvas id="game" width="900" height="600" tabindex="0" aria-label="Santa's Big Adventure game"></canvas>
+  <p class="credit">
+    Original game &ldquo;Santa's Big Adventure&rdquo; by Anne Moshyedi and Julie Bond,
+    ported to the web with the author's okay.
+    <a href="https://github.com/anne-moshyedi/Christmas_Game">Original Python code</a>.
+  </p>
+  <script src="game.js"></script>
+</body>
+</html>
