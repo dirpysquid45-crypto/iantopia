@@ -1981,9 +1981,9 @@
     // Same idea for Thanksgiving: all of November.
     // Archived: the Thanksgiving theme is no longer live (see archive/seasonal-themes/).
     window.isThanksgivingSeason = function () { return false; };
-    // Christmas: all of December, the same way.
-    // December 1-25 only: from Dec 26 the page goes back to the default theme.
-    window.isChristmasSeason = function () { const d = new Date(); return d.getMonth() === 11 && d.getDate() <= 25; };
+    // Christmas: archived (see archive/seasonal-themes/). It ran December 1-25 and is
+    // switched off for good, so the page is back to its original Iantopia look.
+    window.isChristmasSeason = function () { return false; };
     // One-time reset for the 2026 Halloween season: clears any background or
     // track someone picked before October, so the seasonal default actually
     // shows for them. The flag makes it run once per browser; picks made
