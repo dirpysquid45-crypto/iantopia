@@ -8,11 +8,14 @@ export const SYMBOL_IMAGES = {
     costco: 'iantopia/symbols/costco.webp',
     sock: 'iantopia/symbols/sock.webp',
     license: 'iantopia/symbols/license.webp',
-    jack: 'iantopia/symbols/jack.webp',
     mcchicken: 'iantopia/symbols/mcchicken.webp',
     panda: 'iantopia/symbols/panda.webp',
     bear: 'iantopia/symbols/bear.webp',
     smiski: 'iantopia/symbols/smiski.webp',
+    smirnoff: 'iantopia/symbols/smirnoff.webp',
+    modelo: 'iantopia/symbols/modelo.webp',
+    horse: 'iantopia/symbols/horse.webp',
+    cards: 'iantopia/symbols/cards.webp',
 };
 
 export const SYMBOLS_IANTOPIA = Object.keys(SYMBOL_IMAGES);

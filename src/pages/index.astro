@@ -1860,6 +1860,19 @@
       -webkit-tap-highlight-color: transparent;
     }
     #menu-btn:hover { transform: translateY(-1px); }
+    /* The done-yet link at the bottom of the menu: small and faint, brightening on hover. */
+    #menu-panel #never-link {
+      display: block;
+      margin-top: 14px;
+      padding: 4px 2px;
+      font-size: 8px;
+      text-align: center;
+      text-decoration: none;
+      color: #fff;
+      opacity: 0.25;
+      transition: opacity .2s ease;
+    }
+    #menu-panel #never-link:hover, #menu-panel #never-link:focus-visible { opacity: 1; }
     #menu-btn:focus-visible { outline: 2px solid var(--menu-accent, #fff); outline-offset: 3px; }
     .menu-bars { position: relative; display: block; width: 20px; height: 14px; }
     .menu-bars i {
@@ -1975,6 +1988,13 @@
     #chat-hint { margin: 2px 4px 0; font-size: 12px; color: rgba(255, 255, 255, 0.7); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
     @media (prefers-reduced-motion: reduce) {
       #menu-panel, #menu-panel.open, .menu-bars i, #menu-btn { transition: none; }
+    }
+    /* No glow on the Games, daily and mp3/txt buttons: plain colour and border only. */
+    a.big.neon-games, a.big.neon-games:hover, a.big.neon-games:focus-visible,
+    button.big.neon-daily, button.big.neon-daily:hover:not(:disabled), button.big.neon-daily:focus-visible,
+    a.big.neon-yt, a.big.neon-yt:hover, a.big.neon-yt:focus-visible {
+      text-shadow: none !important;
+      box-shadow: none !important;
     }
   </style>
 
@@ -2189,10 +2209,10 @@
   <div class="image-container" id="image-container" role="button" tabindex="0" aria-label="Spin the Iantopia image faster">
     <div class="flip-card" id="flip-card">
       <div class="flip-card-front">
-        <img src="/Iantopia.webp" alt="Iantopia Image" />
+        <img src="/images/iantopia.webp" alt="Iantopia Image" />
       </div>
       <div class="flip-card-back">
-        <img src="/Iantopia.webp" alt="Iantopia Image Back" />
+        <img src="/images/iantopia.webp" alt="Iantopia Image Back" />
       </div>
     </div>
   </div>
@@ -2222,7 +2242,7 @@
           img.src = on ? '/assets/decorations/job-application-form.png'
             : window.isThanksgivingSeason() ? '/video/thanksgiving-center.gif'
             : window.isChristmasSeason() ? '/video/christmas-elf.gif'
-            : '/Iantopia.webp';
+            : '/images/iantopia.webp';
           img.alt = on ? 'Job Application Form' : (back ? 'Iantopia Image Back' : 'Iantopia Image');
         });
       };
@@ -2342,11 +2362,10 @@
 
   <div class="button-grid">
     <a class="big neon-games" href="/games">🎮 Games</a>
-    <a class="big neon-shop" href="/lootbox">🍺 Shop</a>
+    <a class="big neon-shop" href="/lootbox">🍺 Cosmetics Shop</a>
     <a class="big neon-news" href="/news">📰 The Iantopia Times</a>
     <button id="btn-daily" class="big neon-daily">🗓️ Daily (500–5000)</button>
-    <a class="big neon-yt" href="/transcripts/">YouTube Transcripts</a>
-    <a class="big neon-never" href="/never">Is Iantopia Done Yet????</a>
+    <a class="big neon-yt" href="/transcripts/">mp3/txt tool</a>
   </div>
 
   <!-- Daily struble reel -->
@@ -2407,6 +2426,7 @@
       </div>
     </section>
     <p id="chat-hint">Sign in to chat.</p>
+    <a id="never-link" href="/never" title="Is Iantopia done yet?">Is Iantopia done yet?</a>
   </nav>
   <video id="bg-video" autoplay muted loop playsinline></video>
 
@@ -2722,7 +2742,7 @@
   <script is:inline src="/background-library.js?v=14"></script>
   <script is:inline src="/pickers.js?v=11"></script>
   <script is:inline src="/cursor-library.js?v=5"></script>
-  <script is:inline src="/patch-notes.js?v=33"></script>
+  <script is:inline src="/patch-notes.js?v=36"></script>
   <script is:inline src="/money-rain.js?v=1"></script>
 
   <!-- Timer Script -->

@@ -74,6 +74,9 @@ export class SlotMachineReel {
 
         shuffle(symbols);
 
+        // The symbols in cell order, so any position on the ring can be read.
+        this.order = [...symbols];
+
         symbols.forEach((symbol, symbolIndex) => {
             const cellFigure = createElement(C_FIGURE, symbolImage(symbol));
             const cell = createElement(C_CELL, cellFigure, symbolIndex * alpha);
@@ -97,6 +100,7 @@ export class SlotMachineReel {
         const { root, style, stopAt } = this;
 
         root.classList.remove('is-stop');
+        root.querySelectorAll('.is-match').forEach((el) => el.classList.remove('is-match'));
         style.transform = `rotate(${ this.angle = ((360 - stopAt) % 360) }deg)`;
         style.animation = '';
 
@@ -118,10 +122,30 @@ export class SlotMachineReel {
         ) * SlotMachineReel.STOP_ANIMATION_DURATION_MULTIPLIER;
 
         this.stopAt = stopAt;
+        this.finalAngle = (360 - stopAt) % 360;
         this.style.animation = `${ animationName } ${ animationDuration }ms ease-out forwards`;
         root.classList.add(SlotMachineReel.C_IS_STOP);
 
-        return (root.children[index * this.shadowCount] || root.children[0]).dataset.symbol;
+        return this.symbolAt(0);
+    }
+
+    // The cell index that sits at radial position `m` (0 is the display row) once the reel has stopped.
+    cellIndexAt(m) {
+        const count = this.order.length;
+        const turns = Math.round((this.finalAngle || 0) / this.alpha);
+
+        return (((m - turns) % count) + count) % count;
+    }
+
+    symbolAt(m) {
+        return this.order[this.cellIndexAt(m)];
+    }
+
+    // Glows the symbol at radial position `m`, because it is part of a win.
+    markCell(m) {
+        const cell = this.root.children[this.cellIndexAt(m) * this.shadowCount];
+
+        if (cell) cell.classList.add('is-match');
     }
 
 }

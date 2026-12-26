@@ -76,7 +76,7 @@ html, body, .app__base {
 }
 
 .sm__reel:not(:first-child, :last-child) {
-    box-shadow: 0 0 0 1px rgba(255, 215, 0, .2) !important;
+    box-shadow: 0 0 0 1px rgba(255, 215, 0, .2);
 }
 
 .sm__figure {
@@ -97,11 +97,11 @@ html, body, .app__base {
     background: rgba(255, 215, 0, .12);
 }
 
-.sm__display.is-win {
+.sm__display.is-win:not(.is-fail) {
     background: rgb(255, 215, 0) !important;
 }
 
-.sm__display.is-fail {
+.sm__display.is-fail:not(.is-win) {
     background: rgb(200, 30, 30) !important;
 }
 
@@ -169,4 +169,447 @@ html, body, .app__base {
     background: $gold !important;
     color: #000 !important;
     border: 2px solid #000 !important;
+}
+
+// ---------------------------------------------------------------------------
+// Polish pass: remove the remaining white and striped surfaces left by slotjs,
+// then add the animations. These rules restate selectors from above on purpose,
+// so the duplicate-selector rule is switched off for this block.
+/* stylelint-disable no-duplicate-selectors */
+// ---------------------------------------------------------------------------
+
+$gold-soft: rgba(255, 215, 0, .25);
+$panel-line: rgba(255, 215, 0, .18);
+
+// Striped bars (the header counters and the footer spacer used diagonal stripes) become plain dark panels.
+.header__state,
+.footer__optionSpacer {
+    background: $panel !important;
+    box-shadow: none !important;
+}
+
+.header__prop {
+    background: #0d0f16 !important;
+    border-left: 1px solid $panel-line !important;
+}
+
+.header__value {
+    background: #0d0f16 !important;
+    border: 1px solid $panel-line;
+    border-radius: 0;
+    padding: 8px 10px;
+    text-shadow: 0 0 8px rgba(255, 215, 0, .45);
+}
+
+.footer__base .footer__option + .footer__option > .footer__button,
+.footer__option + .footer__option > .footer__link {
+    border-left-color: $panel-line !important;
+}
+
+.footer__optionSpacer {
+    border-right: 1px solid $panel-line !important;
+}
+
+// Pay table and its modal: dark panels with gold rules, no white bricks.
+.modal__title,
+.pt__title,
+.instructions__title {
+    background: $panel !important;
+    box-shadow: none !important;
+    border-bottom: 1px solid $panel-line;
+}
+
+.pt__base::before,
+.pt__base::after {
+    background: linear-gradient(to right, $bg 20%, rgba(5, 6, 8, 0)) !important;
+}
+
+.pt__base::after {
+    background: linear-gradient(to left, $bg 20%, rgba(5, 6, 8, 0)) !important;
+}
+
+.pt__header {
+    background: $panel !important;
+    border-bottom: 1px solid $gold-soft !important;
+}
+
+.pt__c1 {
+    background: transparent !important;
+}
+
+.pt__row {
+    background: transparent;
+    transition: background .2s ease;
+}
+
+.pt__row:hover {
+    background: rgba(255, 215, 0, .07);
+}
+
+.pt__row:hover .pt__symbol {
+    transform: scale(1.15) rotate(-4deg);
+}
+
+.pt__symbol {
+    transition: transform .25s cubic-bezier(.2, .8, .2, 1);
+    filter: drop-shadow(0 0 6px rgba(255, 215, 0, .25));
+}
+
+.pt__tab {
+    transition: color .15s ease, text-shadow .15s ease;
+}
+
+.pt__tab:hover .pt__tabText {
+    text-shadow: 0 0 10px rgba(255, 215, 0, .8);
+}
+
+.instructions__button,
+.modal__button {
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.instructions__button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 16px rgba(255, 215, 0, .6);
+}
+
+// Modals slide and fade in.
+.modal__root.is-open {
+    animation: modal-in .35s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+@keyframes modal-in {
+    from {
+        opacity: 0;
+        transform: translate(-50%, 18px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+    }
+}
+
+// Background: a slow gold haze drifting behind the reels.
+html, body, .app__base {
+    background-image: radial-gradient(ellipse at 50% 40%, rgba(255, 215, 0, .08), transparent 60%) !important;
+    background-color: $bg !important;
+    background-attachment: fixed;
+    animation: haze 14s ease-in-out infinite alternate;
+}
+
+@keyframes haze {
+    from { background-position: 50% 40%, 0 0; }
+    to { background-position: 50% 55%, 0 0; }
+}
+
+// Header: the logo floats, the counters glow when they change.
+.header__logoImage {
+    animation: logo-float 3.2s ease-in-out infinite;
+}
+
+.header__logoLink:hover .header__logoImage {
+    animation-play-state: paused;
+}
+
+@keyframes logo-float {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-3px) rotate(4deg); }
+}
+
+.header__logoText {
+    background: linear-gradient(90deg, #ffd700, #fff3a6, #ffd700);
+    background-size: 200% 100%;
+    background-clip: text;
+    color: transparent !important;
+    text-shadow: none !important;
+    filter: drop-shadow(2px 2px 0 #000);
+    animation: gold-sheen 4s linear infinite;
+}
+
+@keyframes gold-sheen {
+    from { background-position: 0% 50%; }
+    to { background-position: 200% 50%; }
+}
+
+.header__value {
+    animation: value-glow 2.4s ease-in-out infinite;
+}
+
+@keyframes value-glow {
+    0%, 100% { text-shadow: 0 0 6px rgba(255, 215, 0, .35); }
+    50% { text-shadow: 0 0 14px rgba(255, 215, 0, .8); }
+}
+
+.header__prop {
+    transition: transform .2s ease, background .2s ease;
+}
+
+.header__prop:hover {
+    transform: translateY(-2px);
+    background: #151824 !important;
+}
+
+// Footer buttons: hover bounce, and a press effect.
+.footer__button,
+.footer__link {
+    transition: background .15s ease, color .15s ease, transform .12s ease;
+}
+
+.footer__button:hover .footer__buttonIcon,
+.footer__button:focus-visible .footer__buttonIcon {
+    animation: icon-bounce .5s ease;
+}
+
+.footer__button:active {
+    transform: scale(.94);
+}
+
+@keyframes icon-bounce {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.35) rotate(-6deg); }
+    70% { transform: scale(.92) rotate(3deg); }
+    100% { transform: scale(1); }
+}
+
+// Reels: the gold rings breathe, and a symbol bumps when its reel stops.
+.sm__reel:not(:first-child, :last-child) {
+    animation: ring-pulse 3s ease-in-out infinite;
+}
+
+@keyframes ring-pulse {
+    0%, 100% { box-shadow: 0 0 0 1px rgba(255, 215, 0, .15), 0 0 10px rgba(255, 215, 0, .05); }
+    50% { box-shadow: 0 0 0 2px rgba(255, 215, 0, .45), 0 0 22px rgba(255, 215, 0, .25); }
+}
+
+.is-stop .sm__symbol {
+    animation: symbol-land .5s cubic-bezier(.2, .9, .3, 1.3);
+}
+
+@keyframes symbol-land {
+    0% { transform: scale(.6); }
+    60% { transform: scale(1.18); }
+    100% { transform: scale(1); }
+}
+
+// A win glows and pulses; a loss shakes.
+.sm__display.is-win:not(.is-fail) {
+    animation: win-pulse .6s ease-in-out infinite alternate;
+    border: 2px solid #fff3a6;
+}
+
+@keyframes win-pulse {
+    from { box-shadow: 0 0 10px 2px rgba(255, 215, 0, .5); }
+    to { box-shadow: 0 0 34px 10px rgba(255, 215, 0, .95); }
+}
+
+.sm__display.is-fail:not(.is-win) {
+    animation: fail-shake .45s ease-in-out 2;
+}
+
+@keyframes fail-shake {
+    0%, 100% { transform: translate(0, -50%); }
+    25% { transform: translate(-6px, -50%); }
+    75% { transform: translate(6px, -50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html, body, .app__base,
+    .header__logoImage, .header__logoText, .header__value,
+    .sm__reel:not(:first-child, :last-child), .is-stop .sm__symbol,
+    .sm__display.is-win, .sm__display.is-fail, .modal__root.is-open,
+    .footer__button:hover .footer__buttonIcon {
+        animation: none !important;
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Bet bar, pay table notes, and the animated slot-machine background.
+// ---------------------------------------------------------------------------
+
+.bet {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 12px;
+    background: $panel;
+    border-top: 2px solid $gold;
+    position: relative;
+    z-index: 12;
+}
+
+.bet__label {
+    font-size: 9px;
+    color: $gold;
+}
+
+.bet__value {
+    min-width: 170px;
+    text-align: center;
+    font-size: 11px;
+    color: $ink;
+    padding: 8px 10px;
+    border: 2px solid $gold-soft;
+    background: #0d0f16;
+}
+
+.bet__input {
+    width: 4.5em;
+    padding: 2px 4px;
+    font: inherit;
+    text-align: center;
+    color: $gold;
+    background: transparent;
+    border: 0;
+    border-bottom: 1px solid $gold-soft;
+    appearance: textfield;
+}
+
+.bet__input::-webkit-outer-spin-button,
+.bet__input::-webkit-inner-spin-button {
+    appearance: none;
+    margin: 0;
+}
+
+.bet__btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    background: transparent;
+    border: 2px solid $gold;
+    color: $gold;
+    font-family: 'Press Start 2P', ui-monospace, monospace;
+    font-size: 11px;
+    cursor: pointer;
+    transition: transform .12s ease, background .15s ease, color .15s ease;
+}
+
+.bet__btn:hover,
+.bet__btn:focus-visible {
+    background: $gold;
+    color: #000;
+    transform: translateY(-2px);
+    outline: none;
+}
+
+.bet__btn:active {
+    transform: scale(.94);
+}
+
+.bet__music[aria-pressed='false'] {
+    opacity: .55;
+}
+
+.bet__status {
+    margin: 0;
+    min-height: 14px;
+    padding: 4px 0 6px;
+    text-align: center;
+    font-size: 9px;
+    color: $gold;
+    background: $panel;
+    position: relative;
+    z-index: 12;
+}
+
+.pt__note {
+    max-width: 600px;
+    margin: -10px auto 10px;
+    padding: 0 16px;
+    font-size: 8px;
+    color: #8c93a8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bet__btn { transition: none; }
+}
+
+// ---------------------------------------------------------------------------
+// Glass wheels, the win highlight, and the top bar. The background GIF shows through
+// the reels, the bars and the bet bar, through frosted panels.
+// ---------------------------------------------------------------------------
+
+.sm__reel {
+    background:
+        linear-gradient(155deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .03) 40%, rgba(0, 0, 0, .35) 100%),
+        rgba(8, 10, 18, .82) !important;
+    backdrop-filter: blur(2px) saturate(1.1);
+}
+
+.header__base,
+.bet,
+.bet__status {
+    background: rgba(8, 9, 13, .5) !important;
+    backdrop-filter: blur(6px);
+}
+
+// A symbol that is part of a win glows gold and pulses.
+.sm__cell.is-match .sm__symbol {
+    animation: symbol-land .5s cubic-bezier(.2, .9, .3, 1.3), match-pulse .8s ease-in-out infinite alternate;
+}
+
+@keyframes match-pulse {
+    from { filter: drop-shadow(0 0 3px #ffd700) drop-shadow(0 0 8px rgba(255, 215, 0, .6)); }
+    to { filter: drop-shadow(0 0 8px #fff3a6) drop-shadow(0 0 18px #ffd700); }
+}
+
+.bet__auto[aria-pressed='true'],
+.bet__sound[aria-pressed='false'] {
+    background: $gold;
+    color: #000;
+}
+
+.bet__auto[aria-pressed='true']::after {
+    content: '';
+}
+
+.instructions__credit {
+    margin: 22px 0 0;
+    font-size: 8px;
+    color: #8c93a8;
+    line-height: 1.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sm__cell.is-match .sm__symbol { animation: symbol-land .5s cubic-bezier(.2, .9, .3, 1.3) !important; }
+}
+
+// The bars sit at the very top and bottom of the screen. The old space-between left a gap above the header.
+.app__base {
+    justify-content: flex-start !important;
+}
+
+.app__main {
+    flex: 1 1 auto !important;
+}
+
+// The zoom-in after a bet and on a win is back: the base component's own zoom animation is left alone.
+
+// The pay table: a transparent frame that fades out at the top, bottom and sides.
+.modal__root[id='payTableModal'] {
+    background: rgba(8, 9, 13, .9) !important;
+    border: none !important;
+    mask-image:
+        linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent),
+        linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+    mask-composite: source-in;
+    mask-composite: intersect;
+}
+
+// The instructions: a centred frame with a yellow outline, sized to its text.
+.modal__root[id='instructionsModal'] {
+    inset: 0 !important;
+    margin: auto !important;
+    width: min(520px, 92vw) !important;
+    height: max-content !important;
+    max-height: 80vh !important;
+    overflow-y: auto;
+    transform: none !important;
+    animation: none !important;
+    background: rgba(8, 9, 13, .94) !important;
+    border: 2px solid #ffd700 !important;
+    border-radius: 10px;
+    box-shadow: 0 0 18px rgba(255, 215, 0, .35);
 }

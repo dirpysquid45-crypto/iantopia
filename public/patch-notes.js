@@ -8,6 +8,43 @@
 // cache-busting ?v=N on every page's <script src="/patch-notes.js?v=N">.
 window.PATCH_NOTES = [
   {
+    date: "2026-12-26",
+    title: "Slots Checks Every Line of the Wheel; Wins Glow Gold; Gem Is a Normal Symbol",
+    changes: [
+      "Slots: every radial line of the wheel is checked now, not only the row on the display. Three or more of the same symbol in a row on a line pays, by run length and symbol value.",
+      "Slots: every symbol in a winning run glows gold.",
+      "Slots: the gem is an ordinary symbol now. It no longer acts as a wild.",
+      "Slots: the pay table shows the payout for 3, 4 and 5 in a row for each symbol.",
+    ],
+  },
+  {
+    date: "2026-12-26",
+    title: "Slot Wheel: Glass Reels, Auto Spin, Win Glow; Mahjong Tutorial Starts Clean",
+    changes: [
+      "Slots is now the Iantopia Slot Wheel. The reels are glass, so the background shows through them.",
+      "Slots: the bottom bar is gone. Pay Table, Instructions and one sound button sit in the bet bar. Vibration is no longer an option.",
+      "Slots: AUTO spins again by itself after each result. It turns off if you cannot cover the bet.",
+      "Slots: every symbol in a win glows gold, wherever it sits on the wheels.",
+      "Slots: the wheel no longer zooms in on a win, so nothing is cut off at the top.",
+      "Mahjong: the tutorial starts on its first step, and its buttons stay on screen.",
+      "Homepage: the Games, Daily and mp3/txt buttons have no glow now.",
+    ],
+  },
+  {
+    date: "2026-12-26",
+    title: "Games Hub Gets Music and Shaking Buttons; Slots Takes Strubles Bets",
+    changes: [
+      "Games: the buttons shake now and then. The hotel lobby track plays in the background, with a music button in the corner.",
+      "Games: Arena has a fire background. Puzzles is blue, Arena is bright orange, and My Iantopia is green.",
+      "Slots: you bet Strubles on every spin. Pick the stake with the arrows under the reels. The reels only move if you can cover the bet.",
+      "Slots: the gem is wild, so it stands in for any symbol. Matching symbols win anywhere on the five reels, not only in a row from the left.",
+      "Slots: the Pay Table shows what each symbol pays, as a multiple of your bet. The jackpot counter is gone, since payouts are fixed multiples now.",
+      "Slots: a new background animation and background music, with a music button under the reels.",
+      "Mahjong: the welcome panel is gone, so the tutorial starts straight on its first step. The tutorial's buttons stay on screen on small windows.",
+      "The Puzzles page now lives in the Games hub. Its old address sends you to Games, and the back links in Tetris, Solitaire, Minesweeper and Mahjong go to Games.",
+    ],
+  },
+  {
     date: "2026-12-03",
     title: "Tetris: Hard Drop Effects, Gentler Speed Curve, Versus Garbage",
     changes: [

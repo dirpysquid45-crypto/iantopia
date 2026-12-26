@@ -1,7 +1,5 @@
 import { SYMBOLS_RANDOM } from '../../constants/symbols.constants';
-import { IS_DESKTOP } from '../../constants/browser.constants';
 import { SlotMachine } from '../slot-machine/slot-machine.component';
-import { ToggleButton } from '../toggle-button/toggle-button.component';
 import { Modal } from '../modal/modal.component';
 import { PayTable } from '../pay-table/pay-table.component';
 import { SMSoundService } from '../../services/slot-machine/sound/slot-machine-sound.service';
@@ -9,10 +7,15 @@ import { SMVibrationService } from '../../services/slot-machine/vibration/slot-m
 
 import './app.style.scss';
 import '../header/header.styles.scss';
-import '../footer/footer.styles.scss';
 import '../modal/modal.styles.scss';
 import '../pay-table/pay-table.styles.scss';
 import '../instructions/instructions.styles.scss';
+
+// Bets a player can choose from, in Strubles. The stake is taken when the reels start.
+const STAKE_OPTIONS = [1, 5, 10, 25, 50, 100, 250];
+const STAKE_KEY = 'slots_stake_v1';
+const SOUND_KEY = 'slots_sound_v1';
+const AUTO_SPIN_MS = 1100;
 
 const SERVICES = {
     sound: SMSoundService,
@@ -27,33 +30,66 @@ const handleOptionChange = (key, value) => {
     localStorage.setItem(key, value);
 };
 
+// One sound control: sound effects and the background music switch on and off together.
+function initSound() {
+    const music = document.querySelector('#slotsMusic');
+    const button = document.querySelector('#toggleSound');
+
+    if (!button) return;
+
+    let on = localStorage.getItem(SOUND_KEY) !== 'off';
+
+    if (music) music.volume = 0.3;
+
+    const apply = () => {
+        button.textContent = on ? '♪ ON' : '♪ OFF';
+        button.setAttribute('aria-pressed', String(on));
+        handleOptionChange('sound', on);
+        if (music) {
+            if (on) music.play().catch(() => {}); else music.pause();
+        }
+    };
+
+    button.addEventListener('click', () => {
+        on = !on;
+        localStorage.setItem(SOUND_KEY, on ? 'on' : 'off');
+        apply();
+    });
+
+    // Browsers only let audio start after a user gesture, so retry on the first click or key press.
+    const start = () => { if (on && music) music.play().catch(() => {}); };
+
+    document.addEventListener('click', start, { once: true });
+    document.addEventListener('keydown', start, { once: true });
+    apply();
+}
+
 export class App {
 
     // CSS classes:
     static C_FOCUS_ACTIVE = 'focus-active';
 
     // CSS selectors:
-    static S_COINS = '#coins';
-    static S_JACKPOT = '#jackpot';
+    static S_BALANCE = '#coins';
     static S_SPINS = '#spins';
+    static S_BET_VALUE = '#betValue';
+    static S_BET_MINUS = '#betMinus';
+    static S_BET_PLUS = '#betPlus';
+    static S_BET_STATUS = '#betStatus';
     static S_MAIN = '#main';
-    static S_TOGGLE_SOUND = '#toggleSound';
-    static S_TOGGLE_VIBRATION = '#toggleVibration';
-    static S_VIBRATION_INSTRUCTIONS = '#vibrationInstructions';
+    static S_TOGGLE_AUTO = '#toggleAuto';
     static S_INSTRUCTIONS_MODAL = '#instructionsModal';
     static S_INSTRUCTIONS_MODAL_BUTTON = '#toggleInstructions';
     static S_PAY_TABLE_MODAL = '#payTableModal';
     static S_PAY_TABLE_MODAL_BUTTON = '#togglePayTable';
     static S_PLAY = '#playButton';
 
-    // Misc.:
-    static ONE_DAY = 1000 * 60 * 60 * 24;
-
     // Elements:
-    coinsElement = document.querySelector(App.S_COINS);
-    jackpotElement = document.querySelector(App.S_JACKPOT);
+    balanceElement = document.querySelector(App.S_BALANCE);
     spinsElement = document.querySelector(App.S_SPINS);
     mainElement = document.querySelector(App.S_MAIN);
+    betValueElement = document.querySelector(App.S_BET_VALUE);
+    betStatusElement = document.querySelector(App.S_BET_STATUS);
 
     // Components:
     slotMachine;
@@ -61,28 +97,27 @@ export class App {
     instructionsModal;
 
     // State:
-    // TODO: Create constants in a config file for all these numbers...
-    coins = parseInt(localStorage.coins, 10) || 100;
-    jackpot = parseInt(localStorage.jackpot, 10) || 1000;
     spins = parseInt(localStorage.spins, 10) || 0;
-    lastSpin = localStorage.lastSpin || 0;
-    isSoundDisabled = localStorage.sound === 'false';
-    isVibrationDisabled = localStorage.vibration === 'false';
+    // The bet is any whole amount from 1 up to the balance. The saved amount is restored on load.
+    betAmount = Math.max(1, parseInt(localStorage.getItem(STAKE_KEY), 10) || 10);
+    stake = 0;
+    round = null;
+    statusTimeoutID = null;
+    autoSpinTimerID = null;
     isFirstTime = localStorage.firstTime !== 'false';
 
     constructor() {
-        const now = Date.now();
-
-        // Update jackpot randomly:
-        if (now - this.lastSpin >= App.ONE_DAY) {
-            localStorage.jackpot = this.jackpot = Math.max(500, this.jackpot - 500 + (Math.random() * 1000)) | 0;
-            localStorage.lastSpin = now;
-        }
-
         // Bind event listeners:
         this.handleModalToggle = this.handleModalToggle.bind(this);
         this.handleUseCoin = this.handleUseCoin.bind(this);
         this.handleGetPrice = this.handleGetPrice.bind(this);
+        this.refreshGameInfo = this.refreshGameInfo.bind(this);
+
+        // Vibration is no longer a choice on the page, so it stays off.
+        SERVICES.vibration.disable();
+
+        // The balance is Strubles, the site-wide currency. Keep the display in step with it.
+        window.addEventListener('strubles:change', this.refreshGameInfo);
 
         let focusActive = false;
 
@@ -165,31 +200,78 @@ export class App {
 
     }
 
+    // Takes the stake for one spin. Returns false, and the reels stay still, when the
+    // player cannot cover the bet.
     handleUseCoin() {
-        localStorage.coins = this.coins = Math.max(this.coins - 1, 0) || 100;
-        localStorage.jackpot = ++this.jackpot;
-        localStorage.spins = ++this.spins;
-        localStorage.lastSpin = this.lastSpin = Date.now();
+        const refuse = () => {
+            this.showStatus('Not enough Strubles for that bet.');
+            if (this.setAuto) this.setAuto(false);
 
+            return false;
+        };
+
+        const stake = this.stake = Math.min(this.betAmount, window.Strubles.get());
+
+        if (stake < 1) return refuse();
+
+        const round = window.Strubles.stake('slots', stake);
+
+        if (!round) return refuse();
+
+        this.round = round;
+        localStorage.spins = ++this.spins;
+        this.refreshGameInfo();
+
+        return true;
+    }
+
+    // Settles the spin with the multiple it paid (0 for a loss).
+    handleGetPrice(multiplier) {
+        const payout = Math.floor(this.stake * (multiplier || 0));
+
+        if (this.round) window.Strubles.settle('slots', this.round, payout);
+
+        this.round = null;
+        this.showStatus(payout > 0 ? `You won ${ payout } Strubles!` : 'No win this spin.');
         this.refreshGameInfo();
     }
 
-    handleGetPrice(jackpotPercentage) {
-        const price = Math.min(Math.max(Math.ceil(jackpotPercentage * this.jackpot), 10), this.jackpot);
+    // Sets the bet to a typed amount, kept between 1 and the balance.
+    setBet(value) {
+        const balance = Math.max(1, window.Strubles.get());
+        const amount = Math.floor(Number(value));
 
-        localStorage.jackpot = this.jackpot = Math.max(this.jackpot - price, 0) || 1000;
-        localStorage.coins = this.coins += price;
-
+        this.betAmount = Number.isFinite(amount) ? Math.min(balance, Math.max(1, amount)) : this.betAmount;
+        localStorage.setItem(STAKE_KEY, this.betAmount);
         this.refreshGameInfo();
+    }
+
+    // The arrows step through the preset amounts.
+    changeBet(step) {
+        const next = step > 0
+            ? STAKE_OPTIONS.find((p) => p > this.betAmount) ?? STAKE_OPTIONS[STAKE_OPTIONS.length - 1]
+            : [...STAKE_OPTIONS].reverse().find((p) => p < this.betAmount) ?? STAKE_OPTIONS[0];
+
+        this.setBet(next);
+    }
+
+    showStatus(text) {
+        const el = this.betStatusElement;
+
+        if (!el) return;
+
+        el.textContent = text;
+        clearTimeout(this.statusTimeoutID);
+        this.statusTimeoutID = setTimeout(() => { el.textContent = ''; }, 2600);
     }
 
     refreshGameInfo() {
-        const maxValue = Math.max(this.coins, this.jackpot, this.spins);
-        const padding = Math.max(Math.ceil(maxValue.toString().length / 2) * 2, 5);
+        const balance = window.Strubles.get();
+        const padding = Math.max(String(balance).length, 5);
 
-        this.coinsElement.innerText = `${ this.coins }`.padStart(padding, '0');
-        this.jackpotElement.innerText = `${ this.jackpot }`.padStart(padding, '0');
-        this.spinsElement.innerText = `${ this.spins }`.padStart(padding, '0');
+        if (this.balanceElement) this.balanceElement.innerText = `${ balance }`.padStart(padding, '0');
+        if (this.spinsElement) this.spinsElement.innerText = `${ this.spins }`.padStart(5, '0');
+        if (this.betValueElement && document.activeElement !== this.betValueElement) this.betValueElement.value = `${ this.betAmount }`;
     }
 
     initUI() {
@@ -198,14 +280,16 @@ export class App {
         // Init/render the game info at the top:
         this.refreshGameInfo();
 
-        if (IS_DESKTOP) {
-            // TODO: Move to toggle button?
-            document.querySelector(App.S_TOGGLE_VIBRATION).parentElement.setAttribute('hidden', true);
-            // TODO: Move to instructions modal?
-            document.querySelector(App.S_VIBRATION_INSTRUCTIONS).setAttribute('hidden', true);
-        }
+        // Bet controls. They are buttons, so clicking them does not spin the reels.
+        document.querySelector(App.S_BET_MINUS).addEventListener('click', () => this.changeBet(-1));
+        this.betValueElement.addEventListener('change', (e) => this.setBet(e.target.value));
+        this.betValueElement.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
+        this.betValueElement.addEventListener('click', (e) => e.stopPropagation());
+        document.querySelector(App.S_BET_PLUS).addEventListener('click', () => this.changeBet(1));
 
-        this.initToggleButtons();
+        initSound();
+        this.initAutoSpin();
+
 
         const playButtonElement = document.querySelector(App.S_PLAY);
 
@@ -264,14 +348,32 @@ export class App {
         );
     }
 
-    initToggleButtons() {
-        // eslint-disable-next-line no-new
-        new ToggleButton(App.S_TOGGLE_SOUND, 'sound', !this.isSoundDisabled, handleOptionChange);
+    // AUTO: once the reels are running, a click is sent every second. That stops the next reel,
+    // and when the last one stops the next click starts a new spin. Off when the player cannot cover a bet.
+    initAutoSpin() {
+        const button = document.querySelector(App.S_TOGGLE_AUTO);
 
-        if (!IS_DESKTOP) {
-            // eslint-disable-next-line no-new
-            new ToggleButton(App.S_TOGGLE_VIBRATION, 'vibration', !this.isVibrationDisabled, handleOptionChange);
-        }
+        if (!button) return;
+
+        const setAuto = (on) => {
+            clearInterval(this.autoSpinTimerID);
+            this.autoSpinTimerID = null;
+            button.setAttribute('aria-pressed', String(on));
+
+            if (on) {
+                this.autoSpinTimerID = setInterval(() => {
+                    if (this.slotMachine && !this.slotMachine.isPaused) this.slotMachine.handleClick();
+                }, AUTO_SPIN_MS);
+            }
+        };
+
+        this.setAuto = setAuto;
+
+        button.addEventListener('click', () => {
+            const on = button.getAttribute('aria-pressed') !== 'true';
+
+            setAuto(on);
+        });
     }
 
     handleModalToggle(isOpen, key) {

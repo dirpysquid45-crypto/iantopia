@@ -1,4 +1,5 @@
 import { SYMBOLS_CLASSIC } from '../../constants/symbols.constants';
+import { evaluateLine, PAYOUT_SCALE } from '../../constants/paytable.constants';
 import { resetAnimations } from '../../utils/animation.util';
 import { SMSoundService } from '../../services/slot-machine/sound/slot-machine-sound.service';
 import { SMVibrationService } from '../../services/slot-machine/vibration/slot-machine-vibration.service';
@@ -35,6 +36,7 @@ export class SlotMachine {
     static UNITS_TOTAL = SlotMachine.UNITS_CENTER + SlotMachine.UNITS_MARGIN;
     static ZOOM_TRANSITION = 'transform ease-in-out 500ms 250ms';
     static ZOOM_TRANSITION_DURATION = 1000;
+    static PAN_STEP_MS = 1400;
     static BLIP_RATE = 4;
     static FIREFOX_SHADOW_WEIGHT = 0.5;
     static APP_PADDING = 32;
@@ -128,10 +130,14 @@ export class SlotMachine {
     }
 
     start() {
-        this.handleUseCoin();
+        // The stake is taken first. If the player cannot cover it, the reels do not move.
+        if (this.handleUseCoin() === false) return;
+
         this.currentCombination = [];
         this.currentReel = 0;
         this.zoomOut();
+        clearTimeout(this.panTimeoutID);
+        this.setPan(0, false);
         this.display.classList.remove(SlotMachine.C_IS_WIN, SlotMachine.C_IS_FAIL);
         this.reels.forEach((reel) => reel.reset());
         resetAnimations();
@@ -149,17 +155,24 @@ export class SlotMachine {
         this.currentReel = null;
         this.zoomIn();
 
+        // Light up the winning run wherever it sits on the wheels.
+        if (currentPrize) this.markWin(this.winningLine);
+
+        // The wheel turns to each winning row in turn.
+        if (currentPrize) this.panToRows(this.winningRows());
+
         if (currentPrize) {
             SMSoundService.win();
 
             this.display.classList.add(SlotMachine.C_IS_WIN);
-
-            this.handleGetPrice(currentPrize);
         } else {
             SMSoundService.unlucky();
 
             this.display.classList.add(SlotMachine.C_IS_FAIL);
         }
+
+        // Every spin is settled, losses included, so the round always closes.
+        this.handleGetPrice(currentPrize);
     }
 
     tick() {
@@ -239,36 +252,75 @@ export class SlotMachine {
         SMVibrationService.stop();
     }
 
-    checkPrize() {
-        const { currentCombination, reelCount, symbols } = this;
-        const occurrencesCount = {};
+    // Lights the reels of the winning run on the radial line where it was found.
+    // Every winning row lights up the same way, not only the best one.
+    markWin(win) {
+        if (!win) return;
 
-        let maxOccurrences = 0;
-        let lastSymbol = '';
-        let maxSymbol = '';
-        let maxPrize = 0;
+        this.winningRows().forEach((row) => row.indexes.forEach((i) => this.reels[i].markCell(row.m)));
+    }
 
-        for (let i = 0; i < reelCount; ++i) {
-            const symbol = currentCombination[i];
-            const occurrences = occurrencesCount[symbol] = lastSymbol === symbol ? occurrencesCount[symbol] + 1 : 1;
+    winningRows() {
+        const rows = [];
 
-            lastSymbol = symbol;
+        for (let m = 0; m < this.symbols.length; m++) {
+            const found = evaluateLine(this.reels.map((reel) => reel.symbolAt(m)));
 
-            if (occurrences > maxOccurrences) {
-                maxOccurrences = occurrences;
-
-                const index = symbols.indexOf(symbol);
-                const maxIndex = symbols.indexOf(maxSymbol); // TODO: Calculate every time?
-
-                if (index > maxIndex) {
-                    maxSymbol = symbol;
-                    maxPrize = index + 1;
-                }
-            }
+            if (found) rows.push({ ...found, m });
         }
 
-        // TODO: Use a constant for this `2`:
-        return maxOccurrences > 2 ? maxOccurrences * (maxPrize / symbols.length) / reelCount : null;
+        return rows;
+    }
+
+    // After a win the view turns to each winning row in turn, then back to the display.
+    panToRows(rows) {
+        clearTimeout(this.panTimeoutID);
+
+        const step = (i) => {
+            if (i >= rows.length) {
+                this.setPan(0);
+
+                return;
+            }
+
+            this.setPan(rows[i].m);
+            this.panTimeoutID = setTimeout(() => step(i + 1), SlotMachine.PAN_STEP_MS);
+        };
+
+        step(0);
+    }
+
+    setPan(m, animate = true) {
+        const { style } = this.reelsContainer;
+
+        style.transition = animate ? 'transform .6s ease-in-out' : 'none';
+        style.transformOrigin = '50% 50%';
+        style.transform = `rotate(${ -m * this.alpha }deg)`;
+    }
+
+    // Reads every radial line of the wheel (one per symbol position around the rings), applies
+    // the original slotjs line rule to each, and keeps the best. Returns null when nothing wins.
+    bestLine() {
+        let best = null;
+        const positions = this.symbols.length;
+
+        for (let m = 0; m < positions; m++) {
+            const line = this.reels.map((reel) => reel.symbolAt(m));
+            const found = evaluateLine(line);
+
+            if (found && (!best || found.fraction > best.fraction)) best = { ...found, m };
+        }
+
+        return best;
+    }
+
+    // The multiple of the stake this spin pays (0 for a loss). See paytable.constants.js.
+    checkPrize() {
+        // Every winning row pays, and each row lights up, so the payout is the sum of the rows.
+        this.winningLine = this.bestLine();
+        this.winningRowList = this.winningRows();
+
+        return this.winningRowList.reduce((sum, row) => sum + (row.fraction * PAYOUT_SCALE), 0);
     }
 
     handleResize() {

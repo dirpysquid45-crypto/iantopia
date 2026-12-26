@@ -83,7 +83,7 @@
      playing underneath rather than being clipped/restarted by display:none. */
   #explosion-overlay {
     position:fixed; inset:0; z-index:200; pointer-events:none;
-    background-image:url('/Explosion.gif');
+    background-image:url('/images/minesweeper/explosion.gif');
     background-size:cover; background-position:center; background-repeat:no-repeat;
     opacity:0; transition:opacity .15s ease;
   }
@@ -392,7 +392,7 @@
 
   <main class="table">
     <header>
-      <a class="back-home" href="/" title="Back to Iantopia">← Home</a>
+      <a class="back-home" href="/games" title="Back to Games">← Games</a>
       <h1>MINESWEEPER AT IANTOPIA</h1>
       <div style="display:flex; gap:4px;">
         <a href="/inventory" title="Inventory" style="color:var(--gold); background:#000; border:2px solid var(--gold); padding:4px 6px; text-decoration:none; display:inline-flex; align-items:center;">🎒</a>
@@ -943,7 +943,7 @@
     fitCellSize();
     boardEl.style.gridTemplateColumns = `repeat(${cols}, var(--cell))`;
     boardEl.classList.toggle('hormuz', diffKey === 'hormuz');
-    boardEl.style.backgroundImage = diffKey === 'hormuz' ? "url('/Hormuz.jpg')" : 'none';
+    boardEl.style.backgroundImage = diffKey === 'hormuz' ? "url('/images/minesweeper/hormuz.jpg')" : 'none';
     boardEl.innerHTML = '';
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
@@ -1067,7 +1067,7 @@
     if (explosionTimer) clearTimeout(explosionTimer);
     explosionOverlay.style.backgroundImage = 'none';
     void explosionOverlay.offsetWidth; // force reflow so the GIF below restarts from frame 1
-    explosionOverlay.style.backgroundImage = "url('/Explosion.gif')";
+    explosionOverlay.style.backgroundImage = "url('/images/minesweeper/explosion.gif')";
     explosionOverlay.classList.add('show');
     explosionTimer = setTimeout(() => explosionOverlay.classList.remove('show'), 1800);
   }
@@ -1140,7 +1140,7 @@
     flagModeBtn.classList.toggle('active', flagMode);
   });
 
-  // Samples /Hormuz.jpg down to exactly rows x cols and classifies each
+  // Samples /images/minesweeper/hormuz.jpg down to exactly rows x cols and classifies each
   // cell by comparing red vs. blue channels — water reflects more blue
   // light than sand/desert does, so a plain r > b comparison reproduces
   // the coastline shape with no other processing needed (verified against
@@ -1156,7 +1156,7 @@
         const img = new Image();
         img.onload = () => resolve(img);
         img.onerror = reject;
-        img.src = '/Hormuz.jpg';
+        img.src = '/images/minesweeper/hormuz.jpg';
       });
     }
     return hormuzImagePromise;

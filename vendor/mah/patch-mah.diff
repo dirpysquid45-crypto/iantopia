@@ -1,14 +1,14 @@
 diff --git a/src/app/app.component.html b/src/app/app.component.html
-index c75ab1d6..4fc93378 100644
+index c75ab1d6..29bbfc94 100644
 --- a/src/app/app.component.html
 +++ b/src/app/app.component.html
 @@ -1,3 +1,4 @@
-+<a class="mah-back" href="/puzzles" target="_top">← Puzzles</a>
++<a class="mah-back" href="/games" target="_top">← Games</a>
  @if (!editorVisible()) {
  	<app-game-component #gameComponent [hidden]="loading()" [class]="'theme-'+app.settings.theme()"/>
  }
 diff --git a/src/app/app.component.scss b/src/app/app.component.scss
-index d1fcc31b..7d60a512 100644
+index d1fcc31b..aab22733 100644
 --- a/src/app/app.component.scss
 +++ b/src/app/app.component.scss
 @@ -3,3 +3,17 @@
@@ -16,7 +16,7 @@ index d1fcc31b..7d60a512 100644
  	height: 100%;
  }
 +
-+// Iantopia: a way back to the Puzzles page from inside the game.
++// Iantopia: a way back to the Games page from inside the game.
 +.mah-back {
 +	position: fixed;
 +	bottom: 60px;
@@ -342,6 +342,173 @@ index 90255afc..66bd85fd 100644
  				<li>
  					<label class="check">
  						<input
+diff --git a/src/app/components/tutorial/tutorial.component.html b/src/app/components/tutorial/tutorial.component.html
+index 328b125e..83b211f6 100644
+--- a/src/app/components/tutorial/tutorial.component.html
++++ b/src/app/components/tutorial/tutorial.component.html
+@@ -1,20 +1,4 @@
+-@if (currentStepIndex() === -1) {
+-	<div class="tutorial-welcome">
+-		<div class="tutorial-welcome-content">
+-			<h1>{{ 'TUTORIAL_WELCOME_TITLE' | translate }}</h1>
+-			<p class="lead">{{ 'TUTORIAL_WELCOME_DESC' | translate }}</p>
+-			<ul class="welcome-benefits">
+-				<li>{{ 'TUTORIAL_WELCOME_BENEFIT_1' | translate }}</li>
+-				<li>{{ 'TUTORIAL_WELCOME_BENEFIT_2' | translate }}</li>
+-				<li>{{ 'TUTORIAL_WELCOME_BENEFIT_3' | translate }}</li>
+-			</ul>
+-			<div class="tutorial-welcome-actions">
+-				<button type="button" class="tutorial-btn-primary" (click)="start()">{{ 'TUTORIAL_WELCOME_START' | translate }}</button>
+-				<button type="button" class="tutorial-btn-skip" (click)="skip()">{{ 'TUTORIAL_SKIP' | translate }}</button>
+-			</div>
+-		</div>
+-	</div>
+-} @else if (currentStepIndex() === steps.length) {
++@if (currentStepIndex() === steps.length) {
+ 	<div class="tutorial-complete">
+ 		<h2>{{ 'TUTORIAL_COMPLETE_TITLE' | translate }}</h2>
+ 		<p>{{ 'TUTORIAL_COMPLETE_DESC' | translate }}</p>
+diff --git a/src/app/components/tutorial/tutorial.component.scss b/src/app/components/tutorial/tutorial.component.scss
+index 4b6e1ff0..548c41f0 100644
+--- a/src/app/components/tutorial/tutorial.component.scss
++++ b/src/app/components/tutorial/tutorial.component.scss
+@@ -17,63 +17,12 @@
+ 	}
+ }
+ 
+-.tutorial-welcome {
+-	flex: 1;
+-	display: flex;
+-	align-items: center;
+-	justify-content: center;
+-	padding: 1em;
+-
+-	.tutorial-welcome-content {
+-		text-align: center;
+-		padding: 1.2em;
+-
+-		h1 {
+-			margin: 0 0 0.4em;
+-			font-size: 1.5em;
+-			color: var(--dialog-headline-color);
+-		}
+-
+-		.lead {
+-			margin: 0 0 0.8em;
+-			font-size: 1em;
+-			color: var(--main-content-text-color);
+-
+-			@include mixins.respond-to-horizontal-device(pad) {
+-				margin: 0 auto 0.8em;
+-				max-width: 90%;
+-			}
+-		}
+-
+-		.welcome-benefits {
+-			list-style: none;
+-			padding: 0;
+-			margin: 0 0 1em;
+-
+-			li {
+-				font-size: 0.95em;
+-				opacity: 0.95;
+-			}
+-		}
+-
+-		.tutorial-welcome-actions {
+-			display: flex;
+-			justify-content: center;
+-			gap: 0.7em;
+-			margin: 0.6em 0 0.4em;
+-		}
+-	}
+-
+-	@include mixins.respond-to-horizontal-device(pad) {
+-		padding: 0;
+-	}
+-}
+-
+ .tutorial-main {
+ 	flex: 1;
+ 	display: flex;
+ 	flex-direction: column;
+-	overflow: hidden;
++	min-height: 0;
++	overflow-y: auto;
+ 
+ 	@include mixins.respond-to-horizontal-device(pad) {
+ 		display: grid;
+@@ -119,7 +68,8 @@
+ }
+ 
+ .tutorial-board {
+-	flex: 1;
++	flex: 1 1 auto;
++	min-height: 260px;
+ 	display: flex;
+ 	position: relative;
+ 	overflow: hidden;
+diff --git a/src/app/components/tutorial/tutorial.component.spec.ts b/src/app/components/tutorial/tutorial.component.spec.ts
+index 4f6ac4c7..c9cd0e8c 100644
+--- a/src/app/components/tutorial/tutorial.component.spec.ts
++++ b/src/app/components/tutorial/tutorial.component.spec.ts
+@@ -45,26 +45,10 @@ describe('TutorialComponent', () => {
+ 		expect(component).toBeTruthy();
+ 	});
+ 
+-	it('should start at the welcome step (index -1) and build a board', () => {
+-		expect(component.currentStepIndex()).toBe(-1);
++	it('should start at the first step (index 0) and build a board', () => {
++		expect(component.currentStepIndex()).toBe(0);
+ 		expect(component.board()).toBeTruthy();
+-	});
+-
+-	describe('Welcome screen', () => {
+-		it('should render the welcome screen when at step -1', () => {
+-			const welcome = fixture.debugElement.query(By.css('.tutorial-welcome'));
+-			expect(welcome).toBeTruthy();
+-		});
+-
+-		it('should move to the first step and rebuild the board on start()', () => {
+-			const previousBoard = component.board();
+-			component.start();
+-			fixture.detectChanges();
+-
+-			expect(component.currentStepIndex()).toBe(0);
+-			expect(component.board()).not.toBe(previousBoard);
+-			expect(fixture.debugElement.query(By.css('.tutorial-main'))).toBeTruthy();
+-		});
++		expect(fixture.debugElement.query(By.css('.tutorial-main'))).toBeTruthy();
+ 	});
+ 
+ 	describe('Step navigation', () => {
+diff --git a/src/app/components/tutorial/tutorial.component.ts b/src/app/components/tutorial/tutorial.component.ts
+index c07df3c4..91751e19 100644
+--- a/src/app/components/tutorial/tutorial.component.ts
++++ b/src/app/components/tutorial/tutorial.component.ts
+@@ -15,7 +15,8 @@ import { BoardComponent } from '../board/board.component';
+ })
+ export class TutorialComponent implements OnDestroy {
+ 	readonly completed = output();
+-	readonly currentStepIndex = signal(-1);
++	// Starts on the first step: there is no welcome screen before the tutorial.
++	readonly currentStepIndex = signal(0);
+ 	readonly feedbackKey = signal<string | undefined>(undefined);
+ 
+ 	readonly steps: ReadonlyArray<TutorialStep> = TUTORIAL_STEPS;
+@@ -69,12 +70,6 @@ export class TutorialComponent implements OnDestroy {
+ 		}
+ 	}
+ 
+-	// Start the tutorial from the welcome page
+-	start(): void {
+-		this.currentStepIndex.set(0);
+-		this.board.set(createTutorialBoard(this.steps[0].board));
+-	}
+-
+ 	next(): void {
+ 		clearTimeout(this.advanceTimer);
+ 		const nextIndex = Math.min(this.currentStepIndex() + 1, this.steps.length);
 diff --git a/src/app/model/game.ts b/src/app/model/game.ts
 index d3f0158b..f029292e 100644
 --- a/src/app/model/game.ts

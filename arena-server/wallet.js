@@ -40,8 +40,9 @@ const DAILY_TIERS = [[500, 50], [1000, 27], [2000, 15], [3500, 6], [5000, 2]];
 const TETRIS_PER_GAME = 150;
 const TETRIS_PER_DAY = 600;
 // The most a stake can pay back, as a multiple of the stake. Blackjack: a blackjack
-// pays 2.5x. Minesweeper: Expert pays 6x (Hormuz 4.5x).
-const STAKE_MULT = { blackjack: 2.5, minesweeper: 6 };
+// pays 2.5x. Minesweeper: Expert pays 6x (Hormuz 4.5x). Slots: the top symbol with five
+// matches pays 270x (see vendor/slotjs/src/app/constants/paytable.constants.js).
+const STAKE_MULT = { blackjack: 2.5, minesweeper: 6, slots: 300 };
 // Income that isn't a bet, per source, per UTC day. PROVISIONAL.
 const SOURCE_DAILY_CAP = { tycoon: 20000, horse: 2000, solitaire: 2000, lootbox: 5000, other: 2000 };
 const MAX_OP_AMOUNT = 1000000;

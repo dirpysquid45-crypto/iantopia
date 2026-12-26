@@ -10,116 +10,201 @@
 <title>Games</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="stylesheet" href="/card-stack.css?v=5">
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style is:global>
-  :root { --gold:#ffd700; --ink:#f2f2f2; --muted:#9aa3b5; --panel:#07080c; --line:rgba(255,215,0,.35); }
+  :root { --gold:#ffd700; --muted:#9aa3b5; }
   * { box-sizing:border-box; }
-  html, body { margin:0; min-height:100%; background:#050608; color:var(--ink); }
-  body { font-family:'Press Start 2P', ui-monospace, monospace; }
-  a.back { position:fixed; top:12px; left:12px; color:var(--gold); border:2px solid var(--gold); background:#000; padding:8px 10px; font-size:9px; text-decoration:none; z-index:5; }
+  html, body { margin:0; min-height:100%; background-color:#000; color:#f2f2f2; }
+  /* The same GIF backdrop as the Puzzles page, scrolling with the page. */
+  body { background-image:url('/video/puzzle-background.gif'); background-size:cover; background-position:center; background-attachment:scroll; }
+  body { font-family:'Press Start 2P', ui-monospace, monospace; padding:72px 16px 40px; min-height:100dvh; }
+  a.back { position:fixed; top:12px; left:12px; z-index:30; color:var(--gold); border:2px solid var(--gold); background:#000; padding:8px 10px; font-size:9px; text-decoration:none; }
   a.back:hover { background:var(--gold); color:#000; }
-  main { max-width:980px; margin:0 auto; padding:76px 16px 40px; }
-  h1 { margin:0 0 6px; text-align:center; font-size:clamp(18px,4vw,26px); color:var(--gold); text-shadow:0 0 14px rgba(255,215,0,.45), 2px 2px 0 #000; }
-  .sub { margin:0 0 28px; text-align:center; font-size:9px; color:var(--muted); line-height:1.8; }
-  section.group { margin:0 0 26px; border:1px solid var(--line); background:var(--panel); padding:16px; }
-  section.group h2 { margin:0 0 6px; font-size:13px; color:var(--gold); }
-  section.group > p { margin:0 0 14px; font-size:8px; color:var(--muted); line-height:1.7; }
-  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; }
-  .game { display:flex; flex-direction:column; gap:10px; border:2px solid #222; background:#000; padding:14px; text-decoration:none; color:var(--ink); min-height:118px; transition:border-color .15s ease, transform .1s ease; }
-  .game:hover { border-color:var(--gold); transform:translateY(-2px); }
-  .game:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
-  .game b { font-weight:400; font-size:11px; color:var(--gold); }
-  .game span { font-size:8px; color:var(--muted); line-height:1.7; flex:1; }
-  .game em { font-style:normal; font-size:8px; color:#000; background:var(--gold); align-self:flex-start; padding:4px 8px; }
-  .game:hover em { background:#ffe958; }
-  .credit { margin:24px 0 0; text-align:center; font-size:7px; color:#666; line-height:1.8; }
+  @media (max-width:768px) {
+    a.back { top:calc(10px + env(safe-area-inset-top)); left:calc(10px + env(safe-area-inset-left)); min-height:44px; box-sizing:border-box; padding:12px 14px; font-size:12px; }
+  }
+
+  /* The title box, as on the Puzzles page: it drops in once, then its outline glows. */
+  .title-box { width:min(100%, 560px); margin:0 auto 34px; padding:12px 18px; background:#000; border:3px solid #fff; text-align:center; animation:titleIn .7s cubic-bezier(.2,.8,.2,1) both, titleGlow 3.2s ease-in-out .7s infinite alternate; }
+  @keyframes titleIn { from { opacity:0; transform:translateY(-14px) scale(.96); } to { opacity:1; transform:none; } }
+  @keyframes titleGlow { from { box-shadow:0 0 0 rgba(255,255,255,0); } to { box-shadow:0 0 18px rgba(255,255,255,.35); } }
+  h1 { margin:0 0 8px; font-size:clamp(14px, 3.4vw, 20px); color:var(--gold); text-shadow:0 0 14px rgba(255,215,0,.5); }
+  .sub { margin:0; font-size:9px; color:var(--muted); line-height:1.8; }
+
+  /* One section per area. Each has its own GIF behind a dark wash, and its own accent colour. */
+  .realm {
+    position:relative; max-width:980px; margin:0 auto 34px; padding:22px 18px 26px;
+    border:3px solid var(--accent); background:var(--bg) center/cover no-repeat;
+    box-shadow:0 0 22px color-mix(in oklab, var(--accent) 35%, transparent);
+    animation:realmIn .7s cubic-bezier(.2,.8,.2,1) both; animation-delay:var(--d, 0ms);
+    isolation:isolate;
+  }
+  .realm::before { content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(rgba(0,0,0,.6), rgba(0,0,0,.82)); }
+  @keyframes realmIn { from { opacity:0; transform:translateY(22px); } to { opacity:1; transform:none; } }
+  .realm-head { display:inline-block; margin:0 0 18px; padding:8px 14px; background:#000; border:2px solid var(--accent); }
+  .realm-head h2 { margin:0 0 6px; font-size:13px; color:var(--accent); text-shadow:0 0 10px color-mix(in oklab, var(--accent) 60%, transparent); }
+  .realm-head p { margin:0; font-size:8px; color:var(--muted); line-height:1.7; }
+
+  /* The cards sit in a row on wide screens, and stack on phones. */
+  .realm .card-stack { flex-direction:row; flex-wrap:wrap; justify-content:center; align-items:stretch; gap:18px; max-width:none; padding:0; }
+  .realm .card-stack > .stack-card { width:min(260px, 100%); min-height:210px; display:flex; flex-direction:column; gap:10px; border:3px solid var(--accent); background:rgba(0,0,0,.78); text-align:center; }
+  .stack-card h3 { margin:0; font-size:11px; color:var(--accent); line-height:1.5; }
+  .stack-card p { margin:0; flex:1; font-size:8px; line-height:1.8; color:var(--muted); }
+  .stack-card .tag { align-self:center; font-size:7px; color:#000; background:var(--accent); padding:3px 6px; }
+  .stack-card a { align-self:center; display:inline-block; color:#000; background:var(--accent); text-decoration:none; padding:9px 16px; font-size:9px; border:3px solid #000; }
+  .stack-card a:hover, .stack-card a:focus-visible { filter:brightness(1.15); outline:none; box-shadow:0 0 0 2px var(--accent); }
+  /* Buttons give a short shake every few seconds, staggered so they do not all move together. */
+  .stack-card a { animation:btnShake 3.2s ease-in-out infinite; animation-delay:var(--sd, 0s); }
+  .stack-card a:hover, .stack-card a:focus-visible { animation-play-state:paused; }
+  /* Not-yet-built games: same button shape, dimmed, no shake, no hover. */
+  .stack-card .stack-card-btn { align-self:center; display:inline-block; color:#000; background:var(--accent); padding:9px 16px; font-size:9px; border:3px solid #000; opacity:.45; cursor:default; }
+  .stack-card .stack-card-btn.is-soon:hover { filter:none; box-shadow:none; }
+  @keyframes btnShake {
+    0%, 70%, 100% { transform:translate(0,0) rotate(0); }
+    74% { transform:translate(-3px,0) rotate(-1.5deg); }
+    78% { transform:translate(3px,0) rotate(1.5deg); }
+    82% { transform:translate(-3px,1px) rotate(-1deg); }
+    86% { transform:translate(3px,-1px) rotate(1deg); }
+    90% { transform:translate(-2px,0) rotate(-.5deg); }
+    94% { transform:translate(2px,0) rotate(.5deg); }
+  }
+
+  .music-toggle { position:fixed; top:12px; right:12px; z-index:20; background:#000; border:2px solid #ffd700; color:#ffd700; padding:6px 10px; font-size:12px; cursor:pointer; }
+
+  .credit { text-align:center; font-size:8px; color:#5d6577; margin:10px 0 0; line-height:1.8; }
+  @media (prefers-reduced-motion: reduce) { .title-box, .realm, .stack-card a { animation:none; } }
 </style>
 </head>
 <body>
   <a class="back" href="/">← Iantopia</a>
-  <main>
+  <audio id="games-music" src="/audio/music/hotel.mp3" loop preload="auto"></audio>
+  <button id="games-sound" class="music-toggle" type="button" aria-label="Toggle music" title="Toggle music">🔊</button>
+  <script is:inline>
+    (function () {
+      const music = document.getElementById('games-music');
+      const btn = document.getElementById('games-sound');
+      const KEY = 'games_music_v1';
+      let on = localStorage.getItem(KEY) !== 'off';
+      music.volume = 0.35;
+      function apply() {
+        btn.textContent = on ? '🔊' : '🔇';
+        if (on) music.play().catch(() => {}); else music.pause();
+      }
+      btn.addEventListener('click', () => { on = !on; localStorage.setItem(KEY, on ? 'on' : 'off'); apply(); });
+      // Browsers only let audio start after a user gesture, so retry on the first click or key press.
+      function start() { if (on) music.play().catch(() => {}); }
+      document.addEventListener('click', start, { once: true });
+      document.addEventListener('keydown', start, { once: true });
+      apply();
+    })();
+  </script>
+
+  <div class="title-box">
     <h1>🎮 GAMES</h1>
-    <p class="sub">Everything in one place: gambling, puzzles, the village, the horse race and the arena.</p>
+    <p class="sub">Gambling, puzzles, the village, the horse race and the arena, all in one place.</p>
+  </div>
 
-    <section class="group" aria-labelledby="g-gambling">
-      <h2 id="g-gambling">Gambling</h2>
-      <p>Games played with Strubles and games played for fun.</p>
-      <div class="cards">
-        <a class="game" href="/blackjack">
-          <b>🃏 Blackjack</b>
-          <span>Beat the dealer to 21 without going over. Pays in Strubles.</span>
-          <em>Play now</em>
-        </a>
-        <a class="game" href="/slots/">
-          <b>🎰 Slots</b>
-          <span>A circular slot machine with the Iantopia symbols. Play for fun, no Strubles.</span>
-          <em>Play now</em>
-        </a>
+  <section class="realm" style="--accent:#ffd700; --bg:url('/video/vegas-skyline.gif'); --d:120ms" aria-labelledby="g-gambling">
+    <div class="realm-head">
+      <h2 id="g-gambling">🎰 Gambling</h2>
+      <p>Play for Strubles, or just for fun.</p>
+    </div>
+    <div class="card-stack">
+      <div class="stack-card" style="--i:0">
+        <h3>🃏 Blackjack</h3>
+        <span class="tag">STRUBLES</span>
+        <p>Beat the dealer to 21 without going over.</p>
+        <a href="/blackjack">Play Now</a>
       </div>
-    </section>
+      <div class="stack-card" style="--i:1">
+        <h3>🎰 Slots</h3>
+        <span class="tag">FOR FUN</span>
+        <p>A circular slot machine with the Iantopia symbols. No Strubles.</p>
+        <a href="/slots/index.html">Play Now</a>
+      </div>
+      <div class="stack-card" style="--i:2">
+        <h3>🎳 Pinball</h3>
+        <span class="tag">Coming soon</span>
+        <p>A pinball table with Strubles on the line. Coming soon.</p>
+        <span class="stack-card-btn is-soon" aria-disabled="true">Coming soon</span>
+      </div>
+    </div>
+  </section>
 
-    <section class="group" aria-labelledby="g-puzzles">
-      <h2 id="g-puzzles">Puzzles</h2>
+  <section class="realm" style="--accent:#3d7bff; --bg:url('/video/puzzle-background.gif'); --d:240ms" aria-labelledby="g-puzzles">
+    <div class="realm-head">
+      <h2 id="g-puzzles">🧩 Puzzles</h2>
       <p>Brain teasers and games of skill. Some pay Strubles.</p>
-      <div class="cards">
-        <a class="game" href="/minesweeper">
-          <b>💣 Minesweeper</b>
-          <span>Clear the board without hitting a mine. Win-loss is on the leaderboard.</span>
-          <em>Play now</em>
-        </a>
-        <a class="game" href="/solitaire">
-          <b>🀄 Mahjong Solitaire</b>
-          <span>Match the free tiles until the board is clear. Up to 10 boards a day pay Strubles.</span>
-          <em>Play now</em>
-        </a>
-        <a class="game" href="/tetris">
-          <b>🧱 Tetris</b>
-          <span>Stack the falling blocks and clear lines. Solo, no Strubles.</span>
-          <em>Play now</em>
-        </a>
+    </div>
+    <div class="card-stack">
+      <div class="stack-card" style="--i:0">
+        <h3>💣 Minesweeper</h3>
+        <p>Clear the board without hitting a mine. Win-loss is on the leaderboard.</p>
+        <a href="/minesweeper">Play Now</a>
       </div>
-    </section>
+      <div class="stack-card" style="--i:1">
+        <h3>🀄 Mahjong Solitaire</h3>
+        <span class="tag">STRUBLES</span>
+        <p>Match the free tiles until the board is clear.</p>
+        <a href="/solitaire">Play Now</a>
+      </div>
+      <div class="stack-card" style="--i:2">
+        <h3>🧱 Tetris</h3>
+        <p>Stack the falling blocks and clear lines. Solo, no Strubles.</p>
+        <a href="/tetris">Play Now</a>
+      </div>
+    </div>
+  </section>
 
-    <section class="group" aria-labelledby="g-tycoon">
-      <h2 id="g-tycoon">My Iantopia</h2>
+  <section class="realm" style="--accent:#39ff14; --bg:url('/video/nyskyline.gif'); --d:360ms" aria-labelledby="g-tycoon">
+    <div class="realm-head">
+      <h2 id="g-tycoon">🏙️ My Iantopia</h2>
       <p>Build your village and grow your income.</p>
-      <div class="cards">
-        <a class="game" href="/tycoon">
-          <b>🏙️ My Iantopia</b>
-          <span>Place roads and buildings, watch the income tick, and reach the next goal.</span>
-          <em>Open</em>
-        </a>
+    </div>
+    <div class="card-stack">
+      <div class="stack-card" style="--i:0">
+        <h3>🏙️ My Iantopia</h3>
+        <p>Place roads and buildings, watch the income tick, and reach the next goal.</p>
+        <a href="/tycoon">Open</a>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <section class="group" aria-labelledby="g-horse">
-      <h2 id="g-horse">Horse Game</h2>
-      <p>A runner: jump the hurdles, collect coins, and watch out for the bats.</p>
-      <div class="cards">
-        <a class="game" href="/horse-web-game">
-          <b>🐴 Horse Game</b>
-          <span>Clear hurdles for a streak, collect coins for Strubles, and grab the rice bag for a short shield.</span>
-          <em>Play now</em>
-        </a>
+  <section class="realm" style="--accent:#ff5a7a; --bg:url('/images/cavalry-battle.gif'); --d:480ms" aria-labelledby="g-horse">
+    <div class="realm-head">
+      <h2 id="g-horse">🐴 Horse Game</h2>
+      <p>Jump the hurdles, collect coins, and dodge the bats.</p>
+    </div>
+    <div class="card-stack">
+      <div class="stack-card" style="--i:0">
+        <h3>🐴 Horse Game</h3>
+        <span class="tag">STRUBLES</span>
+        <p>Clear hurdles for a streak, collect coins, and grab the rice bag for a short shield.</p>
+        <a href="/horse-web-game">Play Now</a>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <section class="group" aria-labelledby="g-arena">
-      <h2 id="g-arena">Arena</h2>
+  <section class="realm" style="--accent:#ff7a00; --bg:url('/backgrounds/fire.gif'); --d:600ms" aria-labelledby="g-arena">
+    <div class="realm-head">
+      <h2 id="g-arena">⚔️ Arena</h2>
       <p>Play against other people, live.</p>
-      <div class="cards">
-        <a class="game" href="/arena">
-          <b>⚔️ Arena</b>
-          <span>Multiplayer games: air hockey, battleship, blackjack, tetris and more, against other players.</span>
-          <em>Enter</em>
-        </a>
+    </div>
+    <div class="card-stack">
+      <div class="stack-card" style="--i:0">
+        <h3>⚔️ Arena</h3>
+        <p>Multiplayer games against other players: air hockey, battleship, blackjack, tetris and more.</p>
+        <a href="/arena">Enter</a>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <p class="credit">Slots is based on slotjs by Daniel Gámez Franco (MIT). Mahjong Solitaire is mah by ffalt (MIT).</p>
-  </main>
+  <p class="credit">Slots is based on slotjs by Daniel Gámez Franco (MIT). Mahjong Solitaire is mah by ffalt (MIT).</p>
+
+<script is:inline src="/card-stack.js?v=1"></script>
 </body>
 </html>

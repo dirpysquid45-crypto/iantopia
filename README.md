@@ -71,9 +71,12 @@ Serves `dist/` locally on `http://localhost:4321`.
 iantopia/
 ├── src/pages/                    # One .astro file per route
 │   ├── index.astro               # Homepage (draggable items, pickers, suggestion box)
+│   ├── games.astro               # Games hub: Gambling, Puzzles, My Iantopia, Horse Game, Arena
+│   ├── puzzles.astro             # Redirects to /games (kept so old links still work)
 │   ├── tycoon.astro              # My Iantopia: the village builder (Phaser 4)
 │   ├── lootbox.astro             # Case opening, shop, Real Estate
-│   ├── blackjack.astro, minesweeper.astro, horse-web-game.astro, ...   # Single-player games
+│   ├── blackjack.astro, slots (/slots, built from vendor/slotjs), minesweeper.astro, tetris.astro,
+│   │   solitaire.astro (Mahjong, from public/mah), horse-web-game.astro   # Single-player games
 │   ├── arena.astro               # Multiplayer hub
 │   ├── arena-blackjack.astro, arena-battleship.astro                   # Multiplayer games
 │   ├── suggestions.astro         # Public suggestions forum
@@ -89,6 +92,9 @@ iantopia/
 │   ├── patch-notes.js            # Changelog shown on the homepage
 │   ├── tycoon/                   # Web-size building art, icons and terrain (generated)
 │   └── assets/, audio/, video/, backgrounds/, cursors/, horse-game/, ...
+├── vendor/                       # Third-party games we build and modify, each with its own README
+│   ├── slotjs/                   # Slots (MIT, Danziger). Built into public/slots/
+│   └── mah/                      # Mahjong Solitaire (MIT, ffalt). Patch + skin, built into public/mah/
 ├── arena-server/                 # Node WebSocket server for multiplayer (Docker on Qasim)
 │   ├── core.js, server.js        # Testable server core / production entry
 │   ├── manager.js, game-base.js  # Matchmaking and the shared game lifecycle
@@ -98,10 +104,21 @@ iantopia/
 │   ├── tycoon/                   # Source PNGs (not committed); see scripts/build-tycoon-assets.py
 │   └── collectibles/             # Drinks and the bear; see scripts/build-collectibles.py
 ├── scripts/                      # Build helpers (build-tycoon-assets.py, build-collectibles.py)
+├── deploy/                       # VM bootstrap (nginx, arena and news services); see Deployment
 ├── news-pipeline/                # Python news digest (cron on Qasim)
 ├── scripts/admin/                # One-off Firestore maintenance scripts
 └── youtube-transcript-app/       # Separate webapp (Astro + FastAPI)
 ```
+
+### Where things go
+
+- **A new page or game:** one `.astro` file in `src/pages/`, then a card on `games.astro` (or the homepage for non-game pages).
+- **Its art and sound:** `public/<game-name>/` for a game's own files, or the shared folders `public/images/`, `public/audio/music/`, `public/audio/sfx/`, `public/video/` for things several pages use. Only `public/` is served; nothing outside it is reachable by URL.
+- **A third-party game we build from source:** `vendor/<name>/` with its licence and a README on how to rebuild, and the built output in `public/<name>/`. Slots and Mahjong follow this.
+- **Nothing loose at the repo root:** the root holds project config, this README and the folders above. Stray media goes in `public/` as described.
+- **Old versions:** `archive/` holds retired seasonal pages and assets. They are not linked from the site.
+
+Current horse game split: the page is `src/pages/horse-web-game.astro`, and its sprites and sounds are in `public/horse-game/`. Keep them together when you move either.
 
 ### Working on My Iantopia art
 

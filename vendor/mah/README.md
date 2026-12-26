@@ -46,3 +46,9 @@ House look (later): the game's panels, buttons, inputs and bars use the Iantopia
 Bottom-bar cleanup (later): the separate Sound button, Music button and volume slider are one Audio button. It opens a small panel with the Sound effects and Music switches and the Volume slider. Nothing is removed, the audio controls just sit together. `patch-mah.diff` is now a clean diff from the upstream commit above (`git apply` works with no `--recount`).
 
 Rebuilding from source: the binary assets are not in git. Copy the built `public/mah/assets/` into the upstream checkout as `src/assets/`, and copy `public/mah/media/bamboo-hd.jpg` over `src/assets/bg/bamboo.jpg` so the HD background is used. Write `custom-build-config.json` with `"daily": true` (copy the `.dist` file and set it). Then `npx ng build --configuration production --aot --base-href "/mah/"`, append `iantopia-skin.css` to the built `styles-*.css`, and copy `dist/` into `public/mah/` (plus the LICENSE as `LICENSE.txt`).
+
+Tutorial and links (Dec 26, 2026): the welcome panel is gone. The tutorial starts on its first step, and its
+panel is laid out so the Skip button stays on screen on small windows (`tutorial.component.*`, `tutorial.component.scss`).
+The game's back link goes to the Games page (`/games`), not Puzzles. Built from the patched source, with the
+skin appended. Rebuild steps are as above, using `public/mah/media/bamboo-M7M6MCB5.jpg` as the HD background
+(the hashed file name from the build).

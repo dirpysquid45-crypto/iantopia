@@ -1,4 +1,7 @@
-import { SYMBOL_IMAGES } from '../../constants/symbols.constants';
+import { SYMBOL_IMAGES, SYMBOLS_IANTOPIA } from '../../constants/symbols.constants';
+import { multiplier } from '../../constants/paytable.constants';
+
+const formatMultiple = (m) => (m > 0 ? `× ${ m.toFixed(m < 10 ? 2 : 1) }` : '—');
 
 export class PayTable {
 
@@ -20,8 +23,6 @@ export class PayTable {
     activeColumn = null;
 
     constructor(symbols) {
-        const total = symbols.length;
-
         const headerHTML = `
             <li class="pt__header">
                 <div class="pt__rowContent">
@@ -33,11 +34,10 @@ export class PayTable {
             </li>
         `;
 
-        this.root.innerHTML = headerHTML + symbols.map((symbol, i) => {
-            const figureWeight = (i + 1) / total * 100;
-            const pay3 = figureWeight * 0.6;
-            const pay4 = figureWeight * 0.8;
-            const pay5 = figureWeight;
+        this.root.innerHTML = headerHTML + symbols.map((symbol) => {
+            const pay3 = multiplier(symbol, 3);
+            const pay4 = multiplier(symbol, 4);
+            const pay5 = multiplier(symbol, 5);
 
             this.payMatrix[symbol] = [pay3, pay4, pay5];
 
@@ -45,9 +45,9 @@ export class PayTable {
                 <li class="pt__row">
                     <div class="pt__rowContent">
                         <span class="pt__c1"><img class="pt__symbol" src="${ SYMBOL_IMAGES[symbol] }" alt="${ symbol }" /></span>
-                        <span class="pt__c2">${ pay3.toFixed(2) } %</span>
-                        <span class="pt__c3">${ pay4.toFixed(2) } %</span>
-                        <span class="pt__c4">${ pay5.toFixed(2) } %</span>
+                        <span class="pt__c2">${ formatMultiple(pay3) }</span>
+                        <span class="pt__c3">${ formatMultiple(pay4) }</span>
+                        <span class="pt__c4">${ formatMultiple(pay5) }</span>
                     </div>
                 </li>
             `;

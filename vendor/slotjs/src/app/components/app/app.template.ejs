@@ -5,7 +5,7 @@
 <head>
     <meta charSet="UTF-8" />
 
-    <title><%= htmlWebpackPlugin.options.title %></title>" />" />" />" />" />
+    <title><%= htmlWebpackPlugin.options.title %></title>
 
     <meta name="title" content="<%= htmlWebpackPlugin.options.title %>" />
     <meta name="description" content="<%= htmlWebpackPlugin.options.description %>" />
@@ -32,6 +32,14 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Press+Start+2P&display=swap" media="print" onload="this.media='all'" />
 
 
+    <!-- STRUBLES: the site-wide balance. The same scripts the other games load, in the same order. -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+    <script src="/game-stats.js?v=1"></script>
+    <script src="/cloud-sync.js?v=14"></script>
+    <script src="/strubles.js?v=6"></script>
+
     <!-- JSON-LD -->
 
     <!-- <script type="application/ld+json"></script> -->
@@ -39,6 +47,15 @@
 </head>
 
 <body class="app__base">
+
+    <!-- The slot-machine GIF as the page background, under a dark wash. Set here, not in the stylesheet, so the path stays a plain URL. -->
+    <style>
+        html, body, .app__base {
+            background: linear-gradient(rgba(5, 6, 8, .8), rgba(5, 6, 8, .9)), url('/video/slots-animation.gif') center / cover fixed !important;
+            background-color: #050608 !important;
+            animation: none !important;
+        }
+    </style>
 
     <%- include ../header/header.template.ejs %>
 
@@ -49,6 +66,19 @@
             <div class="sm__display"></div>
         </section>
     </main>
+
+    <div class="bet" role="group" aria-label="Bet">
+        <span class="bet__label">BET</span>
+        <button class="bet__btn" id="betMinus" type="button" aria-label="Smaller bet">◀</button>
+        <label class="bet__value"><input class="bet__input" id="betValue" type="number" min="1" step="1" inputmode="numeric" aria-label="Bet amount in Strubles" value="10"> Strubles</label>
+        <button class="bet__btn" id="betPlus" type="button" aria-label="Bigger bet">▶</button>
+        <button class="bet__btn bet__auto" id="toggleAuto" type="button" aria-pressed="false" title="Spin again after each result">AUTO</button>
+        <button class="bet__btn" id="togglePayTable" type="button" aria-label="Pay table" title="Pay table">PAY</button>
+        <button class="bet__btn" id="toggleInstructions" type="button" aria-label="Instructions" title="Instructions">?</button>
+        <button class="bet__btn bet__sound" id="toggleSound" type="button" aria-pressed="true" title="Sound and music">♪ ON</button>
+    </div>
+    <p class="bet__status" id="betStatus" role="status" aria-live="polite"></p>
+    <audio id="slotsMusic" src="/audio/music/casino-no-guarantino.mp3" loop preload="auto"></audio>
 
     <div class="app__coverLeft"></div>
     <div class="app__coverRight"></div>
@@ -75,7 +105,6 @@
         <%- include ../pay-table/pay-table.template.ejs %>
     </section>
 
-    <%- include ../footer/footer.template.ejs %>
 
 </body>
 </html>
