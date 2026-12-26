@@ -141,6 +141,39 @@
   body[data-wing="matrix"] .tv-widget-matrix { display:block; border-color: var(--matrix-dim); }
   @media (max-width:640px) { .tv-widget-wrap { height:360px; } }
 
+  /* Two pages: the front page and the international page, turned with arrows or a swipe. */
+  .page { display:none; }
+  .page.is-active { display:block; animation: page-in .35s ease; }
+  @keyframes page-in { from { opacity:0; transform:translateX(18px); } to { opacity:1; transform:none; } }
+  @media (prefers-reduced-motion: reduce) { .page.is-active { animation:none; } }
+  .page-nav { display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; margin:-8px 0 22px; }
+  .page-tab {
+    all:unset; cursor:pointer; padding:6px 14px; border-bottom:3px solid transparent; font-size:12px;
+    letter-spacing:1px; text-transform:uppercase; color:var(--paper-muted);
+  }
+  .page-tab.is-active { color:var(--paper-ink); border-bottom-color:var(--paper-ink); font-weight:700; }
+  .page-tab:focus-visible { outline:2px solid var(--paper-ink); outline-offset:2px; }
+  .page-hint { font-size:10px; color:var(--paper-muted); font-style:italic; margin-left:10px; }
+  body[data-wing="matrix"] .page-tab { color:#4ecb7a; }
+  body[data-wing="matrix"] .page-tab.is-active { color:var(--matrix-green); border-bottom-color:var(--matrix-green); }
+  body[data-wing="matrix"] .page-hint { color:#4ecb7a; }
+
+  /* This Day in History: Wikipedia's On This Day events, one row per event. */
+  .otd-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(280px,1fr)); column-gap:28px; margin-bottom:32px; }
+  .otd-item { border-top:1px solid var(--paper-rule); padding:12px 0; display:flex; gap:12px; align-items:flex-start; }
+  .otd-year { font-size:17px; font-weight:700; min-width:52px; font-variant-numeric:tabular-nums; }
+  .otd-body { flex:1; min-width:0; }
+  .otd-body p { margin:0 0 6px; font-size:14px; line-height:1.5; }
+  .otd-body a { color:var(--paper-muted); font-size:11px; font-weight:700; text-decoration:none; }
+  .otd-body a:hover { text-decoration:underline; }
+  .otd-thumb { width:56px; height:56px; object-fit:cover; filter:grayscale(1); flex-shrink:0; border:1px solid var(--paper-rule); }
+  .otd-credit { font-size:11px; color:var(--paper-muted); font-style:italic; margin:-24px 0 24px; }
+  body[data-wing="matrix"] .otd-item { border-color: var(--matrix-dim); }
+  body[data-wing="matrix"] .otd-year, body[data-wing="matrix"] .otd-body p { color:var(--matrix-green); }
+  body[data-wing="matrix"] .otd-body a { color:#4ecb7a; }
+  body[data-wing="matrix"] .otd-thumb { border-color: var(--matrix-dim); filter:grayscale(1) brightness(.8) contrast(1.1); }
+  body[data-wing="matrix"] .otd-credit { color:#4ecb7a; }
+
   .headline-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px,1fr)); gap:0; column-gap:28px; }
   .headline-card {
     border-top:1px solid var(--paper-rule); padding:16px 0; break-inside:avoid;
@@ -275,11 +308,22 @@
       <button class="wing-tab" id="tab-matrix" type="button">🖥️ Matrix</button>
     </div>
 
+    <nav class="page-nav" id="page-nav" aria-label="Newspaper pages">
+      <button type="button" class="page-tab is-active" data-go="0">Front Page</button>
+      <button type="button" class="page-tab" data-go="1">International</button>
+      <span class="page-hint">← → or swipe to turn the page</span>
+    </nav>
+
+    <section class="page is-active" id="page-front" aria-label="Front page">
     <section class="digest">
       <h2>Morning Digest</h2>
       <p id="digest-text">Loading digest…</p>
       <div class="byline" id="digest-byline"></div>
     </section>
+
+    <div class="section-head">This Day in History</div>
+    <p class="placeholder-note" id="otd-note">Loading today in history…</p>
+    <div class="otd-grid" id="otd-grid"></div>
 
     <div class="section-head">Market Movers</div>
     <p class="placeholder-note" id="stock-note">Loading live market data…</p>
@@ -351,9 +395,13 @@
     <p class="placeholder-note" id="research-note">Loading Pew Research context…</p>
     <div class="headline-grid" id="research-grid"></div>
 
-    <div class="section-head">Geopolitical Briefing</div>
+    </section>
+
+    <section class="page" id="page-intl" aria-label="International">
+    <div class="section-head">International: Geopolitical Briefing</div>
     <p class="placeholder-note" id="geo-note">Loading geopolitical coverage…</p>
     <div class="geopolitical-section" id="geopolitical-grid"></div>
+    </section>
   </main>
 
 <script is:inline src="/cursor-library.js?v=5"></script>
@@ -490,6 +538,69 @@
     .catch(() => {
       stockNote.textContent = 'Live market data unavailable.';
     });
+
+  // ---------- This Day in History (Wikipedia On This Day, CC BY-SA text) ----------
+  // Fetched straight from Wikimedia's public REST API, which allows browser requests,
+  // so the site needs no backend for it. Shows the latest events for today's date.
+  const otdGrid = $('otd-grid');
+  const otdNote = $('otd-note');
+  const today = new Date();
+  const otdMM = String(today.getMonth() + 1).padStart(2, '0');
+  const otdDD = String(today.getDate()).padStart(2, '0');
+  fetch(`https://en.wikipedia.org/api/rest_v1/feed/onthisday/events/${otdMM}/${otdDD}`, { headers: { accept: 'application/json' } })
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then((data) => {
+      const events = (data.events || []).slice().sort((a, b) => b.year - a.year).slice(0, 8);
+      if (!events.length) throw new Error('no events');
+      otdGrid.innerHTML = events.map((ev) => {
+        const page = (ev.pages || [])[0];
+        const link = page && page.content_urls && page.content_urls.desktop ? page.content_urls.desktop.page : '';
+        const thumb = page && page.thumbnail ? `<img class="otd-thumb" src="${safeHref(page.thumbnail.source)}" alt="" loading="lazy" />` : '';
+        return `<div class="otd-item">
+          <div class="otd-year">${esc(ev.year)}</div>
+          <div class="otd-body">
+            <p>${esc(ev.text)}</p>
+            ${link ? `<a href="${safeHref(link)}" target="_blank" rel="noopener noreferrer">Read on Wikipedia →</a>` : ''}
+          </div>
+          ${thumb}
+        </div>`;
+      }).join('');
+      otdNote.textContent = `What happened on ${today.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}, from Wikipedia's “On this day” feed.`;
+      otdGrid.insertAdjacentHTML('afterend', '<p class="otd-credit">Event text from Wikipedia, licensed CC BY-SA 4.0. Images are Wikimedia Commons files, each under its own licence.</p>');
+    })
+    .catch(() => {
+      otdNote.textContent = 'This Day in History is not available right now.';
+    });
+
+  // ---------- Page turning: arrows, swipe, tabs ----------
+  const pages = Array.from(document.querySelectorAll('.page'));
+  const pageTabs = Array.from(document.querySelectorAll('.page-tab'));
+  let pageIndex = 0;
+  function showPage(i) {
+    if (i < 0 || i >= pages.length) return;
+    pageIndex = i;
+    pages.forEach((p, n) => p.classList.toggle('is-active', n === i));
+    pageTabs.forEach((t, n) => t.classList.toggle('is-active', n === i));
+    window.scrollTo(0, 0);
+  }
+  pageTabs.forEach((t) => t.addEventListener('click', () => showPage(Number(t.dataset.go))));
+  document.addEventListener('keydown', (e) => {
+    if (e.target.closest && e.target.closest('input, textarea, select')) return;
+    if (e.key === 'ArrowRight') showPage(pageIndex + 1);
+    if (e.key === 'ArrowLeft') showPage(pageIndex - 1);
+  });
+  // A swipe must be mostly sideways and long enough, so scrolling down the page doesn't turn it.
+  let swipeX = null, swipeY = null;
+  document.addEventListener('touchstart', (e) => {
+    swipeX = e.touches[0].clientX; swipeY = e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (swipeX === null) return;
+    const dx = e.changedTouches[0].clientX - swipeX;
+    const dy = e.changedTouches[0].clientY - swipeY;
+    swipeX = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) showPage(pageIndex + (dx < 0 ? 1 : -1));
+  }, { passive: true });
 
   // ---------- Wing toggle ----------
   let wing = 'paper';

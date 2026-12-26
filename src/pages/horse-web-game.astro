@@ -1154,16 +1154,77 @@
     return pool[0].build();
   }
 
+  // Dust: small sandy cubes kicked up at the hooves, tumbling in 3D like the Tetris chips.
+  // They start where a hoof meets the surface under it, so they fly off the ground (or a
+  // platform top), and they bounce off whatever surface they land on.
+  const DUST_LIGHT = (() => { const v = [-0.45, -0.7, 0.55], l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; })();
+  const DUST_FACES = [
+    { n: [0, 0, 1], v: [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]] },
+    { n: [0, 0, -1], v: [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]] },
+    { n: [1, 0, 0], v: [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]] },
+    { n: [-1, 0, 0], v: [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]] },
+    { n: [0, -1, 0], v: [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]] },
+    { n: [0, 1, 0], v: [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]] },
+  ];
+  const DUST_RGB = [206, 176, 122];
+  function dustTurn(v, rx, ry) {
+    const cx = Math.cos(rx), sx = Math.sin(rx), cy = Math.cos(ry), sy = Math.sin(ry);
+    const y1 = v[1] * cx - v[2] * sx, z1 = v[1] * sx + v[2] * cx;
+    return [v[0] * cy + z1 * sy, y1, -v[0] * sy + z1 * cy];
+  }
+  function dustShade(k, a) {
+    const c = DUST_RGB;
+    return `rgba(${Math.min(255, Math.round(c[0] * k))},${Math.min(255, Math.round(c[1] * k))},${Math.min(255, Math.round(c[2] * k))},${a})`;
+  }
+  // The ground height under a world x, in screen y (the top of whatever stands there).
+  function dustFloorY(x) { return groundY - surfaceAt(x); }
+
   function spawnDust(vx) {
-    dust.push({
-      x: HORSE_X + horseW * 0.25 + (Math.random() - 0.5) * 10,
-      y: groundY - 2,
-      vx: -vx * 0.4 - 30 - Math.random() * 30,
-      vy: -20 - Math.random() * 30,
-      life: 0.5 + Math.random() * 0.25,
-      age: 0,
-      r: 2 + Math.random() * 2.5,
-    });
+    if (dust.length > 90) return;
+    const feet = [HORSE_X + horseW * 0.3, HORSE_X + horseW * 0.74];
+    for (const fx of feet) {
+      const fy = dustFloorY(fx);
+      dust.push({
+        x: fx + (Math.random() - 0.5) * 6,
+        y: fy - 2,
+        vx: -vx * 0.3 - 40 - Math.random() * 90,
+        vy: -(70 + Math.random() * 120),
+        vz: (Math.random() - 0.5) * 0.6,
+        depth: 0.2 + Math.random() * 0.6,
+        rx: Math.random() * 6.28, ry: Math.random() * 6.28,
+        vrx: (Math.random() - 0.5) * 14, vry: (Math.random() - 0.5) * 14,
+        size: 3.5 + Math.random() * 3.5,
+        age: 0, life: 0.6 + Math.random() * 0.4, bounces: 0,
+      });
+    }
+  }
+
+  // Moves the dust: it falls, spins, bounces up to twice off the surface under it, and
+  // drifts back with the world. Dust that has faded or run off the left edge is dropped.
+  function stepDust(dt) {
+    for (let i = dust.length - 1; i >= 0; i--) {
+      const d = dust[i];
+      d.age += dt;
+      if (d.age >= d.life || d.x < -40) { dust.splice(i, 1); continue; }
+      d.vy += 760 * dt;
+      d.x += (d.vx - speed * 0.35) * dt;
+      d.y += d.vy * dt;
+      d.depth = Math.min(1, Math.max(0, d.depth + d.vz * dt));
+      d.rx += d.vrx * dt;
+      d.ry += d.vry * dt;
+      const floor = dustFloorY(d.x) - d.size * 0.5;
+      if (d.y >= floor) {
+        d.y = floor;
+        if (d.bounces < 2 && d.vy > 60) {
+          d.vy = -d.vy * 0.35; d.vx *= 0.6; d.vrx *= 0.5; d.vry *= 0.5; d.bounces++;
+        } else {
+          d.vy = 0;
+          d.vx *= Math.pow(0.03, dt);
+          d.vrx *= Math.pow(0.2, dt);
+          d.vry *= Math.pow(0.2, dt);
+        }
+      }
+    }
   }
 
   let lastT = 0;
@@ -1182,20 +1243,13 @@
     horse.vy += GRAVITY * gravityMult * dt;
     horse.y += horse.vy * dt;
 
-    // Dust while grounded and running
+    // Dust while running on any surface (ground or a platform top).
     dustTimer -= dt;
-    if (horse.y <= 0.5 && dustTimer <= 0) {
+    if (horse.y <= supportHeight() + 0.5 && !horse.falling && dustTimer <= 0) {
       spawnDust(speed);
-      dustTimer = 0.09;
+      dustTimer = 0.07;
     }
-    for (let i = dust.length - 1; i >= 0; i--) {
-      const d = dust[i];
-      d.age += dt;
-      d.x += d.vx * dt;
-      d.y += d.vy * dt;
-      d.vy += 260 * dt;
-      if (d.age >= d.life) dust.splice(i, 1);
-    }
+    stepDust(dt);
 
     // Hurdles -- Strubles now come only from things actually collected
     // in-game (coins, the rice bag's own effect), not from clearing a
@@ -1276,6 +1330,14 @@
     const floor = supportHeight();
     if (!horse.falling && horse.y <= floor + 0.5 && prevY >= floor - 0.5) {
       horse.y = floor; horse.vy = 0; horse.holding = false;
+    }
+    // Invincible, the platform walls don't stop the horse, so it could end up inside one.
+    // Hold it on top of whatever surface it is over: lift it to that surface, and stop any
+    // downward motion, so it never clips into a platform while the invincibility lasts.
+    if (horse.invincible && !horse.falling && horse.y < floor) {
+      horse.y = floor;
+      horse.vy = Math.max(horse.vy, 0);
+      horse.holding = false;
     }
     if (!horse.invincible && !horse.falling && surfaceAt(horseRight) > horse.y + TERRAIN_WALL_TOLERANCE) {
       // Ran into the face of a platform, higher than the horse's feet.
@@ -1779,14 +1841,63 @@
     }
   }
 
-  function drawDust() {
-    for (const d of dust) {
-      const t = 1 - d.age / d.life;
-      ctx.fillStyle = `rgba(196,168,120,${(t * 0.55).toFixed(2)})`;
-      ctx.beginPath();
-      ctx.arc(d.x, d.y, d.r * (1.4 - t * 0.6), 0, Math.PI * 2);
-      ctx.fill();
+  // A dust chip: a sandy cube, lit from the top left, with its faces shaded by how they face the light.
+  function drawDustChip(d) {
+    const alpha = d.age / d.life < 0.6 ? 1 : Math.max(0, (1 - d.age / d.life) / 0.4);
+    const half = d.size * 0.5 * (0.75 + 0.5 * d.depth);
+    const faces = [];
+    for (const f of DUST_FACES) {
+      const n = dustTurn(f.n, d.rx, d.ry);
+      if (n[2] <= 0) continue;
+      const lit = Math.max(0, n[0] * DUST_LIGHT[0] + n[1] * DUST_LIGHT[1] + n[2] * DUST_LIGHT[2]);
+      const pts = [];
+      let zs = 0;
+      for (const corner of f.v) {
+        const v = dustTurn(corner, d.rx, d.ry);
+        pts.push([d.x + v[0] * half, d.y + v[1] * half]);
+        zs += v[2];
+      }
+      faces.push({ pts, z: zs / 4, k: 0.4 + 0.6 * lit });
     }
+    faces.sort((a, b) => a.z - b.z);
+    ctx.save();
+    ctx.globalAlpha = alpha * 0.9;
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(0.6, half * 0.12);
+    ctx.strokeStyle = 'rgba(60,40,20,0.45)';
+    ctx.shadowColor = 'rgba(255,220,150,0.55)';
+    ctx.shadowBlur = 4;
+    for (const fc of faces) {
+      ctx.beginPath();
+      ctx.moveTo(fc.pts[0][0], fc.pts[0][1]);
+      for (let i = 1; i < 4; i++) ctx.lineTo(fc.pts[i][0], fc.pts[i][1]);
+      ctx.closePath();
+      ctx.fillStyle = dustShade(fc.k, 1);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // The dark floor shadow each dust chip throws onto the surface under it.
+  function drawDustShadow(d) {
+    const floor = dustFloorY(d.x);
+    const h = Math.max(0, floor - d.y);
+    const a = Math.max(0, 1 - h / 40) * 0.25 * (1 - d.age / d.life);
+    if (a <= 0) return;
+    const half = d.size * 0.5 * (0.75 + 0.5 * d.depth);
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.ellipse(d.x, floor, half * 1.1, half * 0.35, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawDust() {
+    for (const d of dust) drawDustShadow(d);
+    dust.slice().sort((a, b) => a.depth - b.depth).forEach(drawDustChip);
   }
 
   function drawSpeedLines() {
@@ -1879,7 +1990,6 @@
     }
 
     drawSpeedLines();
-    drawDust();
     // The ground is painted before anything that stands on it, then the platforms, so
     // nothing here can paint over the horse's legs.
     drawGround();
@@ -1889,6 +1999,7 @@
     for (const b of planes) drawBat(b);
     for (const o of orbs) drawOrb(o);
     for (const rb of riceBags) drawRiceBag(rb);
+    drawDust();
     drawHorse();
     drawParticles();
     drawExplosion();

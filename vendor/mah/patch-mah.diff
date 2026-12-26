@@ -30,43 +30,176 @@ index d1fcc31b..7d60a512 100644
 +	text-decoration: none;
 +}
 diff --git a/src/app/components/controls-bottom/controls-bottom.component.html b/src/app/components/controls-bottom/controls-bottom.component.html
-index c867865d..6ea1ef8a 100644
+index c867865d..71b3575f 100644
 --- a/src/app/components/controls-bottom/controls-bottom.component.html
 +++ b/src/app/components/controls-bottom/controls-bottom.component.html
-@@ -23,6 +23,12 @@
- 		<button type="button" class="button" [class.inactive]="!app.settings.sounds()" (click)="app.toggleSound()" title="{{'AUDIO_SOUNDS' | translate}}" [attr.aria-label]="'AUDIO_SOUNDS' | translate" [attr.aria-checked]="app.settings.sounds()" role="menuitemcheckbox">
- 			<app-icon-mute/>
+@@ -20,9 +20,29 @@
+ 		<button type="button" class="button" (click)="settingsEvent.emit()" title="{{'OPEN_SETTINGS' | translate}}" [attr.aria-label]="'SETTINGS' | translate" role="menuitem">
+ 			<app-icon-settings/>
  		</button>
-+		<div class="music-control" (click)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()">
-+			<button type="button" class="button" [class.inactive]="!app.settings.music()" (click)="app.toggleMusic()" title="Music" aria-label="Music" [attr.aria-checked]="app.settings.music()" role="menuitemcheckbox">
-+				<span aria-hidden="true">♪</span>
+-		<button type="button" class="button" [class.inactive]="!app.settings.sounds()" (click)="app.toggleSound()" title="{{'AUDIO_SOUNDS' | translate}}" [attr.aria-label]="'AUDIO_SOUNDS' | translate" [attr.aria-checked]="app.settings.sounds()" role="menuitemcheckbox">
+-			<app-icon-mute/>
+-		</button>
++		<div class="audio-control" (click)="$event.stopPropagation()" (pointerdown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()" (keydown.escape)="closeAudio()">
++			<button
++				type="button" class="button" [class.inactive]="!app.settings.sounds() && !app.settings.music()"
++				(click)="toggleAudio()" title="Audio" aria-label="Audio"
++				aria-haspopup="true" aria-controls="audio-panel" [attr.aria-expanded]="audioOpen()"
++			>
++				<app-icon-mute/>
 +			</button>
-+			<input type="range" class="music-volume" min="0" max="100" step="5" [value]="app.musicVolumePercent()" (input)="app.setMusicVolume(+$any($event.target).value)" aria-label="Music volume" title="Music volume" />
++			<div class="audio-panel" id="audio-panel" role="group" aria-label="Audio" [class.open]="audioOpen()">
++				<button type="button" class="audio-row" (click)="app.toggleSound()" [attr.aria-pressed]="app.settings.sounds()">
++					<span>Sound effects</span>
++					<span class="switch" [class.on]="app.settings.sounds()" aria-hidden="true"></span>
++				</button>
++				<button type="button" class="audio-row" (click)="app.toggleMusic()" [attr.aria-pressed]="app.settings.music()">
++					<span>Music</span>
++					<span class="switch" [class.on]="app.settings.music()" aria-hidden="true"></span>
++				</button>
++				<label class="audio-volume">
++					<span>Volume</span>
++					<input type="range" class="music-volume" min="0" max="100" step="5" [value]="app.musicVolumePercent()" (input)="app.setMusicVolume(+$any($event.target).value)" aria-label="Music volume" />
++				</label>
++			</div>
 +		</div>
  		<button type="button" class="button" (click)="infoEvent.emit()" title="{{'TILES_INFO' | translate}}" [attr.aria-label]="'TILES_INFO' | translate" role="menuitem">
  			<app-icon-tilesinfo/>
  		</button>
 diff --git a/src/app/components/controls-bottom/controls-bottom.component.scss b/src/app/components/controls-bottom/controls-bottom.component.scss
-index 0dd930cc..5f3c5e50 100644
+index 0dd930cc..9e243e9e 100644
 --- a/src/app/components/controls-bottom/controls-bottom.component.scss
 +++ b/src/app/components/controls-bottom/controls-bottom.component.scss
-@@ -80,3 +80,16 @@
+@@ -80,3 +80,102 @@
  		}
  	}
  }
 +
-+// Iantopia: the music button and its volume slider, sitting side by side in the menu.
-+.music-control {
++// Iantopia: one Audio button in the menu. It opens a small panel with the sound and music
++// switches and the music volume, so the audio controls live in one place.
++.audio-control {
++	position: relative;
++}
++
++.audio-panel {
++	display: none;
++	position: absolute;
++	bottom: 100%;
++	right: 0;
++	z-index: 12;
++	flex-direction: column;
++	gap: 4px;
++	min-width: 210px;
++	margin-bottom: 8px;
++	padding: 8px;
++	border: 1px solid var(--dialog-border-color);
++	border-radius: 10px;
++	background: var(--dialog-background-color);
++	box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
++	animation: audio-in .15s ease-out;
++
++	&.open {
++		display: flex;
++	}
++}
++
++@keyframes audio-in {
++	from { opacity: 0; transform: translateY(4px); }
++	to { opacity: 1; transform: none; }
++}
++
++.audio-row {
++	all: unset;
 +	display: flex;
++	justify-content: space-between;
 +	align-items: center;
-+	gap: 6px;
++	gap: 12px;
++	padding: 6px 8px;
++	border-radius: 8px;
++	cursor: pointer;
++	color: var(--main-text-color);
++	font-size: 0.85em;
++
++	&:hover {
++		background: color-mix(in oklab, var(--main-bg-color-lt) 25%, transparent);
++	}
++
++	&:focus-visible {
++		box-shadow: 0 0 0 2px var(--focus-ring-color);
++	}
++}
++
++.switch {
++	position: relative;
++	width: 34px;
++	height: 18px;
++	border-radius: 999px;
++	background: color-mix(in oklab, var(--main-text-color) 25%, transparent);
++	transition: background-color .15s ease;
++
++	&::after {
++		content: '';
++		position: absolute;
++		top: 2px;
++		left: 2px;
++		width: 14px;
++		height: 14px;
++		border-radius: 50%;
++		background: var(--main-text-color);
++		transition: transform .15s ease;
++	}
++
++	&.on {
++		background: var(--main-text-color-lt);
++	}
++
++	&.on::after {
++		transform: translateX(16px);
++	}
++}
++
++.audio-volume {
++	display: flex;
++	justify-content: space-between;
++	align-items: center;
++	gap: 12px;
++	padding: 6px 8px;
++	font-size: 0.85em;
++	color: var(--main-text-color);
 +}
 +
 +.music-volume {
-+	width: 72px;
-+	accent-color: #fff;
++	width: 110px;
++	accent-color: var(--main-text-color-lt);
 +	cursor: pointer;
 +}
+diff --git a/src/app/components/controls-bottom/controls-bottom.component.ts b/src/app/components/controls-bottom/controls-bottom.component.ts
+index 9fdee20c..45755b5d 100644
+--- a/src/app/components/controls-bottom/controls-bottom.component.ts
++++ b/src/app/components/controls-bottom/controls-bottom.component.ts
+@@ -23,6 +23,7 @@ export class ControlsBottomComponent {
+ 	readonly fullscreenEvent = output<void>();
+ 	readonly app = inject(AppService);
+ 	readonly menuOpen = signal(false);
++	readonly audioOpen = signal(false);
+ 
+ 	toggleMenu(): void {
+ 		this.menuOpen.update(open => !open);
+@@ -30,5 +31,14 @@ export class ControlsBottomComponent {
+ 
+ 	closeMenu(): void {
+ 		this.menuOpen.set(false);
++		this.audioOpen.set(false);
++	}
++
++	toggleAudio(): void {
++		this.audioOpen.update(open => !open);
++	}
++
++	closeAudio(): void {
++		this.audioOpen.set(false);
+ 	}
+ }
 diff --git a/src/app/components/game/game-component.component.html b/src/app/components/game/game-component.component.html
 index 4979d75d..e25c9085 100644
 --- a/src/app/components/game/game-component.component.html
@@ -99,7 +232,7 @@ index 4979d75d..e25c9085 100644
  	(clickEvent)="stoneClick($event)"
  />
 diff --git a/src/app/components/game/game-component.component.ts b/src/app/components/game/game-component.component.ts
-index 1550972f..051152fb 100644
+index 1550972f..6ff51d4e 100644
 --- a/src/app/components/game/game-component.component.ts
 +++ b/src/app/components/game/game-component.component.ts
 @@ -101,7 +101,8 @@ export class GameComponent {
@@ -278,10 +411,10 @@ index d3f0158b..f029292e 100644
  			return true;
  		}
 diff --git a/src/app/model/music.ts b/src/app/model/music.ts
-index a49ac035..1b944750 100644
+index a49ac035..6b95c4c7 100644
 --- a/src/app/model/music.ts
 +++ b/src/app/model/music.ts
-@@ -1,19 +1,111 @@
+@@ -1,19 +1,113 @@
 +// Iantopia: the background music plays these tracks in a random order, never the
 +// same track twice in a row, while a game is running. Music is only audible when the
 +// music setting is on (game.music.enabled) and the game is being played.

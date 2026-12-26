@@ -1,0 +1,125 @@
+---
+---
+<!doctype html>
+<html lang="en">
+<head>
+<link rel="stylesheet" href="/lowfx.css?v=2">
+<script is:inline src="/lowfx.js?v=2"></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Games</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style is:global>
+  :root { --gold:#ffd700; --ink:#f2f2f2; --muted:#9aa3b5; --panel:#07080c; --line:rgba(255,215,0,.35); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; min-height:100%; background:#050608; color:var(--ink); }
+  body { font-family:'Press Start 2P', ui-monospace, monospace; }
+  a.back { position:fixed; top:12px; left:12px; color:var(--gold); border:2px solid var(--gold); background:#000; padding:8px 10px; font-size:9px; text-decoration:none; z-index:5; }
+  a.back:hover { background:var(--gold); color:#000; }
+  main { max-width:980px; margin:0 auto; padding:76px 16px 40px; }
+  h1 { margin:0 0 6px; text-align:center; font-size:clamp(18px,4vw,26px); color:var(--gold); text-shadow:0 0 14px rgba(255,215,0,.45), 2px 2px 0 #000; }
+  .sub { margin:0 0 28px; text-align:center; font-size:9px; color:var(--muted); line-height:1.8; }
+  section.group { margin:0 0 26px; border:1px solid var(--line); background:var(--panel); padding:16px; }
+  section.group h2 { margin:0 0 6px; font-size:13px; color:var(--gold); }
+  section.group > p { margin:0 0 14px; font-size:8px; color:var(--muted); line-height:1.7; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:12px; }
+  .game { display:flex; flex-direction:column; gap:10px; border:2px solid #222; background:#000; padding:14px; text-decoration:none; color:var(--ink); min-height:118px; transition:border-color .15s ease, transform .1s ease; }
+  .game:hover { border-color:var(--gold); transform:translateY(-2px); }
+  .game:focus-visible { outline:3px solid var(--gold); outline-offset:2px; }
+  .game b { font-weight:400; font-size:11px; color:var(--gold); }
+  .game span { font-size:8px; color:var(--muted); line-height:1.7; flex:1; }
+  .game em { font-style:normal; font-size:8px; color:#000; background:var(--gold); align-self:flex-start; padding:4px 8px; }
+  .game:hover em { background:#ffe958; }
+  .credit { margin:24px 0 0; text-align:center; font-size:7px; color:#666; line-height:1.8; }
+</style>
+</head>
+<body>
+  <a class="back" href="/">← Iantopia</a>
+  <main>
+    <h1>🎮 GAMES</h1>
+    <p class="sub">Everything in one place: gambling, puzzles, the village, the horse race and the arena.</p>
+
+    <section class="group" aria-labelledby="g-gambling">
+      <h2 id="g-gambling">Gambling</h2>
+      <p>Games played with Strubles and games played for fun.</p>
+      <div class="cards">
+        <a class="game" href="/blackjack">
+          <b>🃏 Blackjack</b>
+          <span>Beat the dealer to 21 without going over. Pays in Strubles.</span>
+          <em>Play now</em>
+        </a>
+        <a class="game" href="/slots/">
+          <b>🎰 Slots</b>
+          <span>A circular slot machine with the Iantopia symbols. Play for fun, no Strubles.</span>
+          <em>Play now</em>
+        </a>
+      </div>
+    </section>
+
+    <section class="group" aria-labelledby="g-puzzles">
+      <h2 id="g-puzzles">Puzzles</h2>
+      <p>Brain teasers and games of skill. Some pay Strubles.</p>
+      <div class="cards">
+        <a class="game" href="/minesweeper">
+          <b>💣 Minesweeper</b>
+          <span>Clear the board without hitting a mine. Win-loss is on the leaderboard.</span>
+          <em>Play now</em>
+        </a>
+        <a class="game" href="/solitaire">
+          <b>🀄 Mahjong Solitaire</b>
+          <span>Match the free tiles until the board is clear. Up to 10 boards a day pay Strubles.</span>
+          <em>Play now</em>
+        </a>
+        <a class="game" href="/tetris">
+          <b>🧱 Tetris</b>
+          <span>Stack the falling blocks and clear lines. Solo, no Strubles.</span>
+          <em>Play now</em>
+        </a>
+      </div>
+    </section>
+
+    <section class="group" aria-labelledby="g-tycoon">
+      <h2 id="g-tycoon">My Iantopia</h2>
+      <p>Build your village and grow your income.</p>
+      <div class="cards">
+        <a class="game" href="/tycoon">
+          <b>🏙️ My Iantopia</b>
+          <span>Place roads and buildings, watch the income tick, and reach the next goal.</span>
+          <em>Open</em>
+        </a>
+      </div>
+    </section>
+
+    <section class="group" aria-labelledby="g-horse">
+      <h2 id="g-horse">Horse Game</h2>
+      <p>A runner: jump the hurdles, collect coins, and watch out for the bats.</p>
+      <div class="cards">
+        <a class="game" href="/horse-web-game">
+          <b>🐴 Horse Game</b>
+          <span>Clear hurdles for a streak, collect coins for Strubles, and grab the rice bag for a short shield.</span>
+          <em>Play now</em>
+        </a>
+      </div>
+    </section>
+
+    <section class="group" aria-labelledby="g-arena">
+      <h2 id="g-arena">Arena</h2>
+      <p>Play against other people, live.</p>
+      <div class="cards">
+        <a class="game" href="/arena">
+          <b>⚔️ Arena</b>
+          <span>Multiplayer games: air hockey, battleship, blackjack, tetris and more, against other players.</span>
+          <em>Enter</em>
+        </a>
+      </div>
+    </section>
+
+    <p class="credit">Slots is based on slotjs by Daniel Gámez Franco (MIT). Mahjong Solitaire is mah by ffalt (MIT).</p>
+  </main>
+</body>
+</html>

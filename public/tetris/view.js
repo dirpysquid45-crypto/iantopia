@@ -23,7 +23,8 @@
   // Hard drop ("slam") and Tetris effects. Lengths are in cells, times in seconds.
   // chips: solid 3D bits of the piece; sparks: thin bright streaks that fly off with them.
   var SLAM = { shakeMs: 180, shakeAmp: 0.12, chips: 30, sparks: 16, speed: 7, lift: 7, life: 1.1, streakMs: 160 };
-  var TETRIS_FX = { shakeMs: 420, shakeAmp: 0.4, chips: 120, sparks: 60, speed: 11, lift: 14, life: 1.7 };
+  var CLEAR_FX = { speed: 6, lift: 9, life: 1.3 };   // each cleared cell breaks into one chip
+  var TETRIS_FX = { shakeMs: 420, shakeAmp: 0.4, chips: 60, sparks: 40, speed: 11, lift: 14, life: 1.7 };
   var GRAVITY = 22;          // cells per second squared
   var BOUNCE = 0.4;          // a chip keeps this fraction of its speed when it bounces
   var LIGHT = (function () { var v = [-0.45, -0.7, 0.55], l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; })();
@@ -79,6 +80,8 @@
     ctx.lineJoin = 'round';
     ctx.lineWidth = Math.max(1, half * 0.12);
     ctx.strokeStyle = 'rgba(0,0,0,0.5)';
+    ctx.shadowColor = rgba(p.rgb, 1, 0.9);
+    ctx.shadowBlur = half * 1.4;
     faces.forEach(function (fc) {
       ctx.beginPath();
       ctx.moveTo(fc.pts[0][0], fc.pts[0][1]);
@@ -215,7 +218,7 @@
     // Particles. A chip is a small solid cube of the piece's colour, tumbling in 3D;
     // a spark is a thin bright streak that flies off with it. Both start at the point
     // where the piece hit (or the cleared cells), never at the bottom of the well.
-    function newParticle(kind, x, y, vx, vy, color, cfg) {
+    function newParticle(kind, x, y, vx, vy, color, cfg, size) {
       var rgb = hexRgb(color);
       if (kind === 'spark') rgb = rgb.map(function (c) { return c + (255 - c) * 0.5; });
       return {
@@ -223,7 +226,7 @@
         vz: (Math.random() - 0.5) * 0.7, depth: 0.2 + Math.random() * 0.6,
         rx: Math.random() * 6.28, ry: Math.random() * 6.28,
         vrx: (Math.random() - 0.5) * 16, vry: (Math.random() - 0.5) * 16,
-        size: kind === 'chip' ? 0.13 + Math.random() * 0.1 : 0,
+        size: kind === 'chip' ? (size || 0.13 + Math.random() * 0.1) : 0,
         rgb: rgb, age: 0, life: cfg.life * (0.7 + Math.random() * 0.6), bounces: 0
       };
     }
@@ -262,26 +265,38 @@
       }
     }
 
-    // A Tetris: chips fly out of the cleared cells themselves, each in its own colour.
-    function spawnClearBurst(info) {
+    // A line clear: when the flashing cells go out, each one breaks into a chip of rubble
+    // from its own spot, and a Tetris adds an extra burst on top. `f` is the flash.
+    function spawnClearBurst(f) {
       var cells = [];
-      (info.rows || []).forEach(function (vr, i) {
-        var row = info.cells[i] || [];
+      f.rows.forEach(function (vr, i) {
+        var row = f.cells[i] || [];
         for (var c = 0; c < COLS; c++) {
           if (row[c]) cells.push({ x: c + 0.5, y: vr + 0.5, color: E.COLORS[row[c]] || '#ffffff' });
         }
       });
       if (!cells.length) return;
-      var cfg = TETRIS_FX;
-      for (var i = 0; i < cfg.chips + cfg.sparks; i++) {
-        var cell = cells[Math.floor(Math.random() * cells.length)];
+      var cfg = CLEAR_FX;
+      cells.forEach(function (cell, i) {
         var away = (cell.x - COLS / 2) / (COLS / 2);
-        var vx = away * cfg.speed * 0.6 + (Math.random() - 0.5) * cfg.speed * 0.6;
+        var vx = away * cfg.speed * 0.5 + (Math.random() - 0.5) * cfg.speed * 0.6;
         var vy = -cfg.lift * (0.4 + Math.random() * 0.9);
-        var x = cell.x + (Math.random() - 0.5) * 0.8;
-        var y = cell.y + (Math.random() - 0.5) * 0.8;
-        if (i < cfg.chips) debris.push(newParticle('chip', x, y, vx, vy, cell.color, cfg));
-        else debris.push(newParticle('spark', x, y, vx * 1.3, vy * 1.4, cell.color, { life: 0.5 }));
+        var x = cell.x + (Math.random() - 0.5) * 0.4;
+        var y = cell.y + (Math.random() - 0.5) * 0.4;
+        debris.push(newParticle('chip', x, y, vx, vy, cell.color, cfg, 0.2 + Math.random() * 0.12));
+        if (i % 2 === 0) debris.push(newParticle('spark', x, y, vx * 1.3, vy * 1.4, cell.color, { life: 0.45 }));
+      });
+      if (!f.tetris) return;
+      var tfx = TETRIS_FX;
+      for (var k = 0; k < tfx.chips + tfx.sparks; k++) {
+        var cell2 = cells[Math.floor(Math.random() * cells.length)];
+        var away2 = (cell2.x - COLS / 2) / (COLS / 2);
+        var vx2 = away2 * tfx.speed * 0.6 + (Math.random() - 0.5) * tfx.speed * 0.6;
+        var vy2 = -tfx.lift * (0.4 + Math.random() * 0.9);
+        var x2 = cell2.x + (Math.random() - 0.5) * 0.8;
+        var y2 = cell2.y + (Math.random() - 0.5) * 0.8;
+        if (k < tfx.chips) debris.push(newParticle('chip', x2, y2, vx2, vy2, cell2.color, tfx));
+        else debris.push(newParticle('spark', x2, y2, vx2 * 1.3, vy2 * 1.4, cell2.color, { life: 0.5 }));
       }
     }
 
@@ -336,6 +351,8 @@
         if (p.kind !== 'spark') return;
         ctx2.globalAlpha = particleAlpha(p);
         ctx2.strokeStyle = rgba(p.rgb, 1, 1);
+        ctx2.shadowColor = rgba(p.rgb, 1, 1);
+        ctx2.shadowBlur = s * 0.35;
         ctx2.lineWidth = Math.max(1.5, s * 0.07);
         ctx2.beginPath();
         ctx2.moveTo(p.x * s, p.y * s);
@@ -387,7 +404,6 @@
         if (info.lines >= 4) {
           var now0 = performance.now();
           shake = { until: now0 + TETRIS_FX.shakeMs, ms: TETRIS_FX.shakeMs, amp: TETRIS_FX.shakeAmp };
-          spawnClearBurst(info);
         }
         flashes.push({
           rows: info.rows, cells: info.cells || [], start: performance.now(),
@@ -429,7 +445,11 @@
 
         // Row flashes: each cleared row blinks in its place and vibrates, and a Tetris washes the board.
         if (showEffects && flashes.length) {
-          flashes = flashes.filter(function (f) { return now - f.start < f.ms; });
+          flashes = flashes.filter(function (f) {
+            if (now - f.start < f.ms) return true;
+            if (!f.popped) { f.popped = true; spawnClearBurst(f); }
+            return false;
+          });
           flashes.forEach(function (f) {
             var elapsed = now - f.start;
             if (!blinkOn(elapsed)) return;
